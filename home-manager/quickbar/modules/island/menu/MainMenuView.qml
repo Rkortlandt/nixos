@@ -404,6 +404,23 @@ FocusScope {
                 }
             }
 
+            // Wallpaper Switcher
+            IconButton {
+                implicitWidth: 44
+                implicitHeight: 44
+                customRadius: 14
+                buttonStyle: Button.Style.Normal
+                backgroundColor: "transparent"
+                hoverColor: "#1a1a1a"
+                bordered: true
+                borderColor: Theme.cardBorder
+                iconSize: 18
+                source: Quickshell.shellDir + "/assets/icons/Wallpaper.svg"
+                onClicked: {
+                    WallpaperService.open();
+                }
+            }
+
             Item {
                 Layout.fillWidth: true
             }

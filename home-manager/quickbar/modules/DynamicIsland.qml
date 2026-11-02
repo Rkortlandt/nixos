@@ -15,11 +15,11 @@ import "island/menu"
 PanelWindow {
     id: root
 
-    readonly property bool isAnyModalOpen: ConnectivityService.isOpen || MenuService.isOpen || LauncherService.isOpen || NotificationService.isOpen
+    readonly property bool isAnyModalOpen: ConnectivityService.isOpen || MenuService.isOpen || LauncherService.isOpen || NotificationService.isOpen || WallpaperService.isOpen
 
     // Force Overlay layer so it renders above fullscreen windows
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: LauncherService.isOpen ? WlrKeyboardFocus.Exclusive : (root.isAnyModalOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+    WlrLayershell.keyboardFocus: (LauncherService.isOpen || WallpaperService.isOpen) ? WlrKeyboardFocus.Exclusive : (root.isAnyModalOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
     anchors {
         top: true
@@ -81,6 +81,7 @@ PanelWindow {
             MenuService.close();
             LauncherService.close();
             NotificationService.close();
+            WallpaperService.close();
             event.accepted = true;
         }
         onClicked: {
@@ -88,6 +89,7 @@ PanelWindow {
             MenuService.close();
             LauncherService.close();
             NotificationService.close();
+            WallpaperService.close();
         }
     }
 
@@ -237,6 +239,9 @@ PanelWindow {
         readonly property bool shouldShowIsland: root.isScreenFocused
 
         readonly property real currentContentWidth: {
+            if (WallpaperService.isOpen) {
+                return 500;
+            }
             if (NotificationService.isOpen) {
                 return 500;
             }
@@ -272,7 +277,7 @@ PanelWindow {
         }
 
         readonly property real targetWidth: {
-            if (NotificationService.isOpen || LauncherService.isOpen || MenuService.isOpen) {
+            if (NotificationService.isOpen || LauncherService.isOpen || MenuService.isOpen || WallpaperService.isOpen) {
                 return 500;
             }
             if (ConnectivityService.isOpen || effectiveMediaExpanded || root.activeOsdMode === 6) {
@@ -282,7 +287,7 @@ PanelWindow {
         }
 
         readonly property real targetHeight: {
-            if (NotificationService.isOpen || LauncherService.isOpen) {
+            if (NotificationService.isOpen || LauncherService.isOpen || WallpaperService.isOpen) {
                 return 480;
             }
             if (MenuService.isOpen) {
@@ -311,7 +316,7 @@ PanelWindow {
         }
 
         readonly property real targetRadius: {
-            if (NotificationService.isOpen || LauncherService.isOpen || MenuService.isOpen) {
+            if (NotificationService.isOpen || LauncherService.isOpen || MenuService.isOpen || WallpaperService.isOpen) {
                 return 24;
             }
             if (ConnectivityService.isOpen || effectiveMediaExpanded || root.activeOsdMode === 6) {
@@ -587,7 +592,7 @@ PanelWindow {
                     id: connectivityItem
                 }
             }
-            opacity: (!MenuService.isOpen && !LauncherService.isOpen && !NotificationService.isOpen && ConnectivityService.isOpen) ? 1.0 : 0.0
+            opacity: (!MenuService.isOpen && !LauncherService.isOpen && !NotificationService.isOpen && !WallpaperService.isOpen && ConnectivityService.isOpen) ? 1.0 : 0.0
             scale: opacity > 0 ? 1.0 : 0.90
             visible: opacity > 0.01
 
@@ -619,7 +624,7 @@ PanelWindow {
                     id: mainMenuItem
                 }
             }
-            opacity: (!LauncherService.isOpen && !NotificationService.isOpen && MenuService.isOpen) ? 1.0 : 0.0
+            opacity: (!LauncherService.isOpen && !NotificationService.isOpen && !WallpaperService.isOpen && MenuService.isOpen) ? 1.0 : 0.0
             scale: opacity > 0 ? 1.0 : 0.90
             visible: opacity > 0.01
 
@@ -656,7 +661,7 @@ PanelWindow {
                     item.resetAndFocus();
                 }
             }
-            opacity: (!NotificationService.isOpen && LauncherService.isOpen) ? 1.0 : 0.0
+            opacity: (!NotificationService.isOpen && !WallpaperService.isOpen && LauncherService.isOpen) ? 1.0 : 0.0
             scale: opacity > 0 ? 1.0 : 0.90
             visible: opacity > 0.01
 
@@ -688,7 +693,44 @@ PanelWindow {
                     id: notificationViewItem
                 }
             }
-            opacity: NotificationService.isOpen ? 1.0 : 0.0
+            opacity: (!WallpaperService.isOpen && NotificationService.isOpen) ? 1.0 : 0.0
+            scale: opacity > 0 ? 1.0 : 0.90
+            visible: opacity > 0.01
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 250
+                    easing.type: Easing.OutCubic
+                }
+            }
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 280
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 1.05
+                }
+            }
+        }
+
+        // -------------------------------------------------------------
+        // ITEM 11: Wallpaper Switcher Page
+        // -------------------------------------------------------------
+        Loader {
+            id: wallpaperLoader
+            anchors.fill: parent
+            focus: WallpaperService.isOpen
+            active: WallpaperService.isOpen || opacity > 0.01
+            sourceComponent: Component {
+                WallpaperView {
+                    id: wallpaperViewItem
+                }
+            }
+            onLoaded: {
+                if (WallpaperService.isOpen && item) {
+                    item.resetAndFocus();
+                }
+            }
+            opacity: WallpaperService.isOpen ? 1.0 : 0.0
             scale: opacity > 0 ? 1.0 : 0.90
             visible: opacity > 0.01
 
