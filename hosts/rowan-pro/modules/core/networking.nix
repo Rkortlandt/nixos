@@ -3,6 +3,8 @@
 {
   # Networking
   networking.networkmanager.enable = true;
+  # Disable wait-online to prevent 14+ second delay blocking graphical.target
+  systemd.services.NetworkManager-wait-online.enable = false;
 
   networking = {
     firewall = {
@@ -20,10 +22,9 @@
   };
 
   boot.kernelParams = [
-  "pci=noaer"
-  "pcie_pme=nomsi"
-  "thunderbolt.dyndbg=+p" # enables verbose debug logs in dmesg
-];
+    "pci=noaer"
+    "pcie_pme=nomsi"
+  ];
 
 
   boot.kernelModules = [ "thunderbolt-net" "thunderbolt" ];

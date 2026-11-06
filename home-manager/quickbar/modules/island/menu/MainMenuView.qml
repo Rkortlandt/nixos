@@ -328,8 +328,9 @@ FocusScope {
         }
 
         // =============================================================
-        // 4. WEATHER & PLACEHOLDER CARDS
+        // 4. WEATHER & PLACEHOLDER CARDS (Temporarily disabled)
         // =============================================================
+        /*
         RowLayout {
             id: cardsRow
             Layout.fillWidth: true
@@ -361,6 +362,7 @@ FocusScope {
                 border.width: 1
             }
         }
+        */
 
         // =============================================================
         // 5. ACTIONS (Launcher & Notifications on Left, Lock & Power on Right)

@@ -291,7 +291,7 @@ PanelWindow {
                 return 480;
             }
             if (MenuService.isOpen) {
-                return 520;
+                return 320; // was 520 with weather section
             }
             if (ConnectivityService.isOpen) {
                 return 320;

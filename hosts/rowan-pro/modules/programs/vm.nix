@@ -42,9 +42,9 @@
     "f /dev/shm/looking-glass 0660 ss-pro kvm -"
   ];
 
-   # Enable the VMware Workstation host daemon and kernel modules
-  virtualisation.vmware.host.enable = true;
+  # Enable the VMware Workstation host daemon and kernel modules
+  # virtualisation.vmware.host.enable = true;
 
   # Required fix: Prevent VMware from triggering kcompactd0 high CPU usage
-  boot.kernelParams = [ "transparent_hugepage=never" ];
+  # boot.kernelParams = [ "transparent_hugepage=never" ];
 }
