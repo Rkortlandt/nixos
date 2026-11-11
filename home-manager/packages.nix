@@ -64,6 +64,7 @@
     spotify
     mpg123
     cava
+    obs-studio
 
     # Productivity & Communication
     discord
