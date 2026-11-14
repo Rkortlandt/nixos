@@ -23,6 +23,7 @@
     libqalculate
     kitty
     localsend
+    vlc
 
     # Development
     # llama-cpp
@@ -75,6 +76,8 @@
     octaveFull
     mathematica
     thunderbird
+    audacity
+    kdePackages.kdenlive
 
     # Gaming & Emulation
     dolphin-emu
