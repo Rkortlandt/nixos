@@ -859,7 +859,9 @@ require('luasnip.loaders.from_vscode').lazy_load()
 require('luasnip.loaders.from_vscode').lazy_load({ paths = { vim.fn.stdpath 'config' .. '/snippits' } })
 require('luasnip.loaders.from_snipmate').lazy_load({ paths = { vim.fn.stdpath 'config' .. '/snippits' } })
 require('luasnip.loaders.from_lua').lazy_load({ paths = { vim.fn.stdpath 'config' .. '/snippits' } })
-luasnip.config.setup {}
+luasnip.config.setup {
+  enable_autosnippets = true,
+}
 
 cmp.setup {
   snippet = {
