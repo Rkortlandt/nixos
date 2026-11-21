@@ -21,6 +21,7 @@
     ./modules/desktop/hyprland.nix
     ./modules/desktop/kde.nix
     ./modules/programs/vm.nix
+    ./modules/services/lasso.nix
   ];
 
   nixpkgs = {
@@ -55,9 +56,10 @@
       options = "--delete-older-than 14d";
     };
   };
-services.tailscale.enable = true;
-services.asusd.enable = true;
- services.flatpak.enable = true;
+  services.tailscale.enable = true;
+  services.asusd.enable = true;
+  services.flatpak.enable = true;
+  services.lasso.enable = true;
 
   systemd.services.samba-smbd.after = [ "tailscaled.service" ];
 

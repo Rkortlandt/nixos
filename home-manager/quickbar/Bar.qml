@@ -31,6 +31,17 @@ Scope {
         }
     }
 
+    Timer {
+        id: hyprSettleTimer
+        interval: 60
+        repeat: false
+        onTriggered: {
+            Hyprland.refreshWorkspaces();
+            Hyprland.refreshToplevels();
+            Hyprland.refreshMonitors();
+        }
+    }
+
     Connections {
         target: Hyprland
         function onRawEvent(event) {
@@ -45,10 +56,20 @@ Scope {
                     root.focusedMonitorName = Hyprland.focusedWorkspace.monitor.name;
                 }
             }
-            if (event.name === "fullscreen" || event.name === "changefloatingmode" || event.name === "workspace" || event.name === "workspacev2") {
+            if (event.name === "fullscreen"
+                    || event.name === "changefloatingmode"
+                    || event.name === "workspace"
+                    || event.name === "workspacev2"
+                    || event.name === "closewindow"
+                    || event.name === "openwindow"
+                    || event.name === "movewindow"
+                    || event.name === "movewindowv2"
+                    || event.name === "activespecial"
+                    || event.name === "focusedmon") {
                 Hyprland.refreshWorkspaces();
                 Hyprland.refreshToplevels();
                 Hyprland.refreshMonitors();
+                hyprSettleTimer.restart();
             }
         }
     }
@@ -80,6 +101,7 @@ Scope {
                     right: 4
                 }
                 implicitHeight: Theme.defaultHeight
+                exclusionMode: isWorkspaceFullscreen ? ExclusionMode.Ignore : ExclusionMode.Normal
                 exclusiveZone: isWorkspaceFullscreen ? 0 : implicitHeight
                 color: "transparent"
 

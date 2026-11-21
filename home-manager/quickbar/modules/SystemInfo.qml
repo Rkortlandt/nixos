@@ -1,48 +1,19 @@
 // modules/SystemInfo.qml
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.UPower
 import "../core"
 
 RevealerButton {
     id: root
 
-    // System stats tracking
-    property int cpuUsage: 0
-    property int ramUsage: 0
-    property int cpuTemp: 0
-
-    Process {
-        id: statsProc
-        command: ["bash", Quickshell.shellDir + "/core/system_stats.sh"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let parts = this.text.trim().split(" ");
-                if (parts.length >= 3) {
-                    let c = parseInt(parts[0]);
-                    let r = parseInt(parts[1]);
-                    let t = parseInt(parts[2]);
-                    if (!isNaN(c)) root.cpuUsage = c;
-                    if (!isNaN(r)) root.ramUsage = r;
-                    if (!isNaN(t)) root.cpuTemp = t;
-                }
-            }
-        }
-    }
-
     onRevealedChanged: {
-        if (root.revealed) {
-            statsProc.running = true;
-        }
+        SystemStatsService.registerListener(root.revealed);
     }
 
-    Timer {
-        interval: 2500
-        running: root.revealed
-        repeat: true
-        onTriggered: {
-            statsProc.running = true;
+    Component.onDestruction: {
+        if (root.revealed) {
+            SystemStatsService.registerListener(false);
         }
     }
 
@@ -67,40 +38,50 @@ RevealerButton {
     }
 
     // Throttled scroll navigation across stack
-    property real sysInfoScrollAccumulator: 0
     property bool sysInfoCooldown: false
 
     Timer {
         id: sysInfoCooldownTimer
         interval: 150
-        onTriggered: {
-            root.sysInfoCooldown = false;
-            root.sysInfoScrollAccumulator = 0;
+        onTriggered: root.sysInfoCooldown = false
+    }
+
+    onScrolled: wheel => {
+        if (root.sysInfoCooldown)
+            return;
+        let dy = wheel.angleDelta?.y ?? 0;
+        if (dy === 0)
+            return;
+        if (dy > 0) {
+            sysStack.previous();
+        } else {
+            sysStack.next();
         }
+        root.sysInfoCooldown = true;
+        sysInfoCooldownTimer.restart();
     }
 
     Stack {
         id: sysStack
         wrap: true
-        anchors.verticalCenter: parent.verticalCenter
 
         IconTextButton {
             iconSource: Quickshell.shellDir + "/assets/icons/Cpu.svg"
-            text: "CPU: " + root.cpuUsage + "%"
+            text: "CPU: " + SystemStatsService.cpuUsage + "% | " + SystemStatsService.cpuTemp + "°C"
+            buttonStyle: Button.Style.Normal
+            onClicked: sysStack.next()
+        }
+
+        IconTextButton {
+            iconSource: Quickshell.shellDir + "/assets/icons/Screen.svg"
+            text: "GPU: " + SystemStatsService.gpuUsage + "% | " + SystemStatsService.gpuTemp + "°C"
             buttonStyle: Button.Style.Normal
             onClicked: sysStack.next()
         }
 
         IconTextButton {
             iconSource: Quickshell.shellDir + "/assets/icons/Ram.svg"
-            text: "RAM: " + root.ramUsage + "%"
-            buttonStyle: Button.Style.Normal
-            onClicked: sysStack.next()
-        }
-
-        IconTextButton {
-            iconSource: Quickshell.shellDir + "/assets/icons/Temp.svg"
-            text: "Temp: " + root.cpuTemp + "°C"
+            text: "RAM: " + SystemStatsService.ramUsage + "%"
             buttonStyle: Button.Style.Normal
             onClicked: sysStack.next()
         }

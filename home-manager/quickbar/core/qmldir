@@ -8,6 +8,7 @@ singleton LauncherService 1.0 LauncherService.qml
 singleton NotificationService 1.0 NotificationService.qml
 singleton WallpaperService 1.0 WallpaperService.qml
 singleton MediaService 1.0 MediaService.qml
+singleton SystemStatsService 1.0 SystemStatsService.qml
 Button 1.0 Button.qml
 TextButton 1.0 TextButton.qml
 IconButton 1.0 IconButton.qml

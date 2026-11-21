@@ -37,6 +37,7 @@ PanelWindow {
 
     // Hyprland fullscreen tracking: check workspace and active toplevel window
     readonly property bool isWorkspaceFullscreen: (Hyprland.focusedWorkspace?.hasFullscreen ?? false) || (Hyprland.activeToplevel?.wayland?.fullscreen ?? false)
+    readonly property bool hideInFullscreen: root.isWorkspaceFullscreen && !root.isAnyModalOpen && !root.isOsdActive
 
     // Listen to Hyprland raw IPC events to guarantee instantaneous refresh on fullscreen transitions
     Connections {
@@ -54,14 +55,15 @@ PanelWindow {
     color: "transparent"
 
     // Wayland input mask:
-    // When closed, ONLY the visible island pill captures mouse clicks.
+    // When closed in fullscreen, exclude islandPill so top-center clicks pass through.
+    // When closed normally, ONLY the visible island pill captures mouse clicks.
     // When open, the island pill AND the backdrop below the top bar capture clicks (leaving the bar row clickable).
     mask: Region {
         Region {
-            item: root.isAnyModalOpen ? backdropArea : islandPill
+            item: root.isAnyModalOpen ? backdropArea : (root.hideInFullscreen ? null : islandPill)
         }
         Region {
-            item: islandPill
+            item: root.hideInFullscreen ? null : islandPill
         }
     }
 
@@ -329,6 +331,16 @@ PanelWindow {
         height: targetHeight
         y: 0
         radius: targetRadius
+
+        opacity: root.hideInFullscreen ? 0.0 : 1.0
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 150
+                easing.type: Easing.OutCubic
+            }
+        }
 
         color: Theme.normalBg
 

@@ -2,11 +2,32 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Services.UPower
 import "../../core"
 
 Item {
     id: root
     anchors.fill: parent
+
+    function getDeviceBatteryText(dev) {
+        if (!dev || !dev.connected)
+            return "";
+        if (dev.batteryAvailable && dev.battery !== undefined && dev.battery >= 0) {
+            let pct = dev.battery <= 1.0 ? Math.round(dev.battery * 100) : Math.round(dev.battery);
+            return pct + "%";
+        }
+        if (dev.address && UPower.devices && UPower.devices.values) {
+            let macNorm = dev.address.replace(/:/g, "_").toUpperCase();
+            let uDevs = UPower.devices.values;
+            for (let i = 0; i < uDevs.length; i++) {
+                let u = uDevs[i];
+                if (u && u.nativePath && u.nativePath.toUpperCase().indexOf(macNorm) !== -1 && u.percentage >= 0) {
+                    return Math.round(u.percentage * 100) + "%";
+                }
+            }
+        }
+        return "";
+    }
 
     // --- Disabled State ---
     ColumnLayout {
@@ -313,7 +334,7 @@ Item {
                                         }
 
                                         Text {
-                                            text: dev.batteryPercentage !== undefined && dev.batteryPercentage > -1 ? Math.floor(dev.batteryPercentage * 100) + "%" : (dev.battery !== undefined && dev.battery > -1 ? Math.floor(dev.battery) + "%" : "")
+                                            text: root.getDeviceBatteryText(dev)
                                             font.family: Theme.fontFamily
                                             font.features: { "tnum": 1 }
                                             font.pixelSize: 11
