@@ -77,80 +77,6 @@ Item {
         spacing: 8
         visible: ConnectivityService.btPowered
 
-        // Controls Row (Power Toggle + Dead Space)
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            // Rounded Pill Power Toggle
-            Rectangle {
-                Layout.preferredWidth: 124
-                Layout.preferredHeight: 28
-                radius: 14
-                color: ConnectivityService.btPowered ? Theme.primaryBg : (btPwrMouse.containsMouse ? Theme.cardHoverBg : Theme.itemBg)
-                border.color: ConnectivityService.btPowered ? Theme.primaryBorder : Theme.cardBorder
-                border.width: 1
-
-                Behavior on color {
-                    ColorAnimation {
-                        duration: 150
-                    }
-                }
-
-                MouseArea {
-                    id: btPwrMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: ConnectivityService.toggleBt()
-                }
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    IconImage {
-                        implicitSize: 18
-                        source: ConnectivityService.btPowered ? (ConnectivityService.btHasConnectedDevice ? (Quickshell.shellDir + "/assets/icons/Bluetooth-Connected.svg") : (Quickshell.shellDir + "/assets/icons/Bluetooth.svg")) : (Quickshell.shellDir + "/assets/icons/Bluetooth-Disabled.svg")
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        text: ConnectivityService.btPowered ? "Bluetooth On" : "Bluetooth Off"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize
-                        font.bold: true
-                        color: Theme.normalText
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-            }
-
-            // Square Scan for Devices Icon Button
-            IconButton {
-                id: btScanBtn
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
-                customRadius: 6
-                buttonStyle: ConnectivityService.btScanning ? Button.Style.Accent : Button.Style.Normal
-                backgroundColor: ConnectivityService.btScanning ? Theme.accentBg : Theme.cardBg
-                hoverColor: ConnectivityService.btScanning ? Theme.accentHoverBg : Theme.cardHoverBg
-                iconSize: 24
-                source: Quickshell.shellDir + "/assets/icons/Loading.svg"
-                onClicked: ConnectivityService.toggleBtDiscovery()
-
-                RotationAnimation {
-                    target: btScanBtn.icon
-                    property: "rotation"
-                    running: ConnectivityService.btScanning
-                    from: 0
-                    to: 360
-                    loops: Animation.Infinite
-                    duration: 800
-                }
-            }
-        }
-
         // Devices Scroll Area
         Flickable {
             id: btFlickable
@@ -168,8 +94,12 @@ Item {
                 orientation: Qt.Vertical
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: event => {
-                    let delta = event.angleDelta.y;
-                    let scrollDelta = event.pixelDelta.y !== 0 ? event.pixelDelta.y : delta * 0.8;
+                    let scrollDelta = 0;
+                    if (event.pixelDelta.y !== 0) {
+                        scrollDelta = event.pixelDelta.y * 4.5;
+                    } else if (event.angleDelta.y !== 0) {
+                        scrollDelta = (event.angleDelta.y / 120.0) * 140;
+                    }
                     let maxScroll = Math.max(0, btFlickable.contentHeight - btFlickable.height);
                     btFlickable.contentY = Math.max(0, Math.min(maxScroll, btFlickable.contentY - scrollDelta));
                 }
@@ -268,101 +198,91 @@ Item {
                     Repeater {
                         model: btCol.pairedList
 
-                        Item {
+                        Rectangle {
                             id: pairedDelegate
                             Layout.fillWidth: true
                             Layout.preferredHeight: 36
+                            radius: 8
+                            color: dev.connected ? Theme.primaryBg : (devMouse.containsMouse ? Theme.itemHoverBg : Theme.itemBg)
+                            border.color: dev.connected ? Theme.primaryBorder : "transparent"
+                            border.width: dev.connected ? 1 : 0
 
                             readonly property var dev: modelData
                             readonly property bool isDevConnecting: ConnectivityService.btConnectingAddr === dev.address
 
-                            RowLayout {
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 150
+                                }
+                            }
+
+                            MouseArea {
+                                id: devMouse
                                 anchors.fill: parent
-                                spacing: 4
-
-                                // Main Clickable Device Row
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    radius: 8
-                                    color: dev.connected ? Theme.primaryBg : (devMouse.containsMouse ? Theme.itemHoverBg : Theme.itemBg)
-                                    border.color: dev.connected ? Theme.primaryBorder : "transparent"
-                                    border.width: dev.connected ? 1 : 0
-
-                                    Behavior on color {
-                                        ColorAnimation {
-                                            duration: 150
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: devMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (dev.connected) {
-                                                ConnectivityService.disconnectBt(dev.address);
-                                            } else {
-                                                ConnectivityService.connectBt(dev.address);
-                                            }
-                                        }
-                                    }
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
-                                        spacing: 10
-
-                                        IconImage {
-                                            implicitSize: 18
-                                            source: dev.connected ? (Quickshell.shellDir + "/assets/icons/Bluetooth-Connected.svg") : (Quickshell.shellDir + "/assets/icons/Bluetooth.svg")
-                                            Layout.alignment: Qt.AlignVCenter
-                                        }
-
-                                        Text {
-                                            text: btCol.getDeviceLabel(dev)
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: Theme.fontSize
-                                            font.bold: dev.connected
-                                            color: Theme.normalText
-                                            elide: Text.ElideRight
-                                            horizontalAlignment: Text.AlignLeft
-                                            Layout.fillWidth: true
-                                            Layout.alignment: Qt.AlignVCenter
-                                        }
-
-                                        Text {
-                                            text: root.getDeviceBatteryText(dev)
-                                            font.family: Theme.fontFamily
-                                            font.features: { "tnum": 1 }
-                                            font.pixelSize: 11
-                                            color: "#aaaaaa"
-                                            visible: text.length > 0
-                                            Layout.alignment: Qt.AlignVCenter
-                                        }
-
-                                        Text {
-                                            text: "Connecting..."
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 11
-                                            color: Theme.accentText
-                                            visible: pairedDelegate.isDevConnecting
-                                            Layout.alignment: Qt.AlignVCenter
-                                        }
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (dev.connected) {
+                                        ConnectivityService.disconnectBt(dev.address);
+                                    } else {
+                                        ConnectivityService.connectBt(dev.address);
                                     }
                                 }
+                            }
 
-                                // Square Forget/Unpair Button
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 5
+                                spacing: 10
+
+                                IconImage {
+                                    implicitSize: 18
+                                    source: dev.connected ? (Quickshell.shellDir + "/assets/icons/Bluetooth-Connected.svg") : (Quickshell.shellDir + "/assets/icons/Bluetooth.svg")
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                Text {
+                                    text: btCol.getDeviceLabel(dev)
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSize
+                                    font.bold: dev.connected
+                                    color: Theme.normalText
+                                    elide: Text.ElideRight
+                                    horizontalAlignment: Text.AlignLeft
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                Text {
+                                    text: root.getDeviceBatteryText(dev)
+                                    font.family: Theme.fontFamily
+                                    font.features: { "tnum": 1 }
+                                    font.pixelSize: 11
+                                    color: "#aaaaaa"
+                                    visible: text.length > 0
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                Text {
+                                    text: "Connecting..."
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 11
+                                    color: Theme.accentText
+                                    visible: pairedDelegate.isDevConnecting
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                // Forget/Unpair Button (inside row)
                                 IconButton {
-                                    Layout.preferredWidth: 36
-                                    Layout.preferredHeight: 36
+                                    Layout.preferredWidth: 26
+                                    Layout.preferredHeight: 26
+                                    Layout.alignment: Qt.AlignVCenter
                                     customRadius: 6
                                     buttonStyle: Button.Style.Normal
                                     backgroundColor: "transparent"
                                     hoverColor: Theme.cardHoverBg
-                                    iconSize: 18
+                                    iconSize: 16
                                     source: Quickshell.shellDir + "/assets/icons/Close.svg"
                                     onClicked: ConnectivityService.unpairBt(dev.address)
                                 }

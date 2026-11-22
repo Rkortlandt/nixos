@@ -28,7 +28,7 @@ IconTextButton {
     }
 
     // Button visual properties
-    iconSource: Quickshell.shellDir + "/assets/icons/Brightness.svg"
+    iconSource: BacklightService.getBrightnessIcon(BacklightService.screenPercent, BacklightService.isHighRefreshRate)
     text: Math.round(BacklightService.screenPercent) + "%"
     buttonStyle: Button.Style.Normal
     backgroundColor: Theme.normalBg

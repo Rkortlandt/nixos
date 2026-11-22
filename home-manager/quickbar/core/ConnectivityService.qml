@@ -47,6 +47,7 @@ Singleton {
     property string wifiActiveSsid: ""
     property int wifiActiveSignal: 0
     property var wifiList: []
+    property var knownWifiList: []
     property string connectingSsid: ""
     property string passwordPromptSsid: ""
     property string wifiErrorMessage: ""
@@ -124,8 +125,46 @@ Singleton {
         }
     }
 
+    // Wi-Fi Known Connections Poller
+    Process {
+        id: wifiKnownProc
+        command: ["sh", "-c", "nmcli -t -f NAME,TYPE,ACTIVE connection show 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let lines = this.text.trim().split("\n");
+                let known = [];
+                for (let i = 0; i < lines.length; i++) {
+                    let raw = lines[i].trim();
+                    if (!raw) continue;
+                    // Split on unescaped colons from the right: NAME:TYPE:ACTIVE
+                    let lastColon = raw.lastIndexOf(":");
+                    if (lastColon === -1) continue;
+                    let activeStr = raw.slice(lastColon + 1).trim();
+                    let rest = raw.slice(0, lastColon);
+                    let secondLastColon = rest.lastIndexOf(":");
+                    if (secondLastColon === -1) continue;
+                    let connType = rest.slice(secondLastColon + 1).trim();
+                    if (connType !== "802-11-wireless") continue;
+                    let name = rest.slice(0, secondLastColon).replace(/\\:/g, ":").trim();
+                    if (!name) continue;
+                    known.push({
+                        name: name,
+                        active: activeStr === "yes"
+                    });
+                }
+                known.sort((a, b) => {
+                    if (a.active && !b.active) return -1;
+                    if (!a.active && b.active) return 1;
+                    return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+                });
+                root.knownWifiList = known;
+            }
+        }
+    }
+
     function refreshWifi() {
         if (!wifiListProc.running) wifiListProc.running = true;
+        if (!wifiKnownProc.running) wifiKnownProc.running = true;
         if (!wifiPowerProc.running) wifiPowerProc.running = true;
     }
 
@@ -200,6 +239,13 @@ Singleton {
             ? `nmcli connection down id "${ssid.replace(/"/g, '\\"')}" 2>/dev/null || nmcli device disconnect $(nmcli -t -f DEVICE,TYPE dev | grep ':wifi$' | cut -d: -f1 | head -n1)`
             : `nmcli device disconnect $(nmcli -t -f DEVICE,TYPE dev | grep ':wifi$' | cut -d: -f1 | head -n1)`;
         wifiExecProc.command = ["sh", "-c", cmd];
+        wifiExecProc.running = true;
+    }
+
+    function forgetWifi(name) {
+        if (!name) return;
+        let escapedName = name.replace(/"/g, '\\"');
+        wifiExecProc.command = ["sh", "-c", `nmcli connection delete "${escapedName}" 2>/dev/null || true`];
         wifiExecProc.running = true;
     }
 

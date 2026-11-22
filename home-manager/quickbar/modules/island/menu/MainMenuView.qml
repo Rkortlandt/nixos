@@ -311,7 +311,7 @@ FocusScope {
                 IconImage {
                     anchors.centerIn: parent
                     implicitSize: 24
-                    source: Quickshell.shellDir + "/assets/icons/Keyboard-Brightness.svg"
+                    source: Quickshell.shellDir + "/assets/icons/Keyboard.svg"
                 }
             }
         }

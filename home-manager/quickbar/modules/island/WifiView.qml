@@ -56,88 +56,14 @@ Item {
         spacing: 8
         visible: ConnectivityService.wifiEnabled
 
-        // Controls Row (Power Toggle + Dead Space + Square Refresh Button on the right)
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            // Rounded Pill Power Toggle
-            Rectangle {
-                Layout.preferredWidth: 104
-                Layout.preferredHeight: 28
-                radius: 14
-                color: ConnectivityService.wifiEnabled ? Theme.primaryBg : (pwrMouse.containsMouse ? Theme.cardHoverBg : Theme.itemBg)
-                border.color: ConnectivityService.wifiEnabled ? Theme.primaryBorder : Theme.cardBorder
-                border.width: 1
-
-                Behavior on color {
-                    ColorAnimation {
-                        duration: 150
-                    }
-                }
-
-                MouseArea {
-                    id: pwrMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: ConnectivityService.toggleWifi()
-                }
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 6
-
-                    IconImage {
-                        implicitSize: 18
-                        source: ConnectivityService.wifiEnabled ? (Quickshell.shellDir + "/assets/icons/Wifi-High.svg") : (Quickshell.shellDir + "/assets/icons/Wifi-Disabled.svg")
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-
-                    Text {
-                        text: ConnectivityService.wifiEnabled ? "Wi-Fi On" : "Wi-Fi Off"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSize
-                        font.bold: true
-                        color: Theme.normalText
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-            }
-
-            // Square Scan/Refresh Icon Button
-            IconButton {
-                id: wifiScanBtn
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
-                customRadius: 6
-                buttonStyle: ConnectivityService.wifiScanning ? Button.Style.Accent : Button.Style.Normal
-                backgroundColor: ConnectivityService.wifiScanning ? Theme.accentBg : Theme.cardBg
-                hoverColor: ConnectivityService.wifiScanning ? Theme.accentHoverBg : Theme.cardHoverBg
-                iconSize: 24
-                source: Quickshell.shellDir + "/assets/icons/Loading.svg"
-                onClicked: ConnectivityService.scanWifi()
-
-                RotationAnimation {
-                    target: wifiScanBtn.icon
-                    property: "rotation"
-                    running: ConnectivityService.wifiScanning
-                    from: 0
-                    to: 360
-                    loops: Animation.Infinite
-                    duration: 800
-                }
-            }
-        }
-
-        // Scrollable Networks List
-        ListView {
-            id: wifiListView
+        // Scrollable Networks Area
+        Flickable {
+            id: wifiFlickable
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            spacing: 4
-            model: ConnectivityService.wifiList
+            contentWidth: width
+            contentHeight: wifiCol.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
             flickDeceleration: 5000
             maximumFlickVelocity: 4000
@@ -147,21 +73,21 @@ Item {
                 orientation: Qt.Vertical
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: event => {
-                    let delta = event.angleDelta.y;
-                    let scrollDelta = event.pixelDelta.y !== 0 ? event.pixelDelta.y : delta * 0.8;
-                    let maxScroll = Math.max(0, wifiListView.contentHeight - wifiListView.height);
-                    wifiListView.contentY = Math.max(0, Math.min(maxScroll, wifiListView.contentY - scrollDelta));
+                    let scrollDelta = 0;
+                    if (event.pixelDelta.y !== 0) {
+                        scrollDelta = event.pixelDelta.y * 4.5;
+                    } else if (event.angleDelta.y !== 0) {
+                        scrollDelta = (event.angleDelta.y / 120.0) * 140;
+                    }
+                    let maxScroll = Math.max(0, wifiFlickable.contentHeight - wifiFlickable.height);
+                    wifiFlickable.contentY = Math.max(0, Math.min(maxScroll, wifiFlickable.contentY - scrollDelta));
                 }
             }
 
-            delegate: Item {
-                id: apDelegate
-                width: wifiListView.width
-                height: colLayout.implicitHeight
-
-                readonly property var apData: modelData
-                readonly property bool isConnecting: ConnectivityService.connectingSsid === apData.ssid
-                readonly property bool isPrompting: ConnectivityService.passwordPromptSsid === apData.ssid
+            ColumnLayout {
+                id: wifiCol
+                width: parent.width
+                spacing: 8
 
                 function getSignalIcon(sig) {
                     if (sig >= 75)
@@ -172,6 +98,34 @@ Item {
                         return Quickshell.shellDir + "/assets/icons/Wifi-Low.svg";
                     return Quickshell.shellDir + "/assets/icons/Wifi-Zero.svg";
                 }
+
+                // --- NEARBY NETWORKS SECTION ---
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    visible: ConnectivityService.wifiList.length > 0
+
+                    Text {
+                        text: "NEARBY NETWORKS"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                        font.bold: true
+                        color: "#888888"
+                        horizontalAlignment: Text.AlignLeft
+                        Layout.leftMargin: 4
+                    }
+
+                    Repeater {
+                        model: ConnectivityService.wifiList
+
+                        Item {
+                            id: apDelegate
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: colLayout.implicitHeight
+
+                            readonly property var apData: modelData
+                            readonly property bool isConnecting: ConnectivityService.connectingSsid === apData.ssid
+                            readonly property bool isPrompting: ConnectivityService.passwordPromptSsid === apData.ssid
 
                 Column {
                     id: colLayout
@@ -215,7 +169,7 @@ Item {
 
                             IconImage {
                                 implicitSize: 16
-                                source: apDelegate.getSignalIcon(apData.signal)
+                                source: wifiCol.getSignalIcon(apData.signal)
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
@@ -339,6 +293,113 @@ Item {
                                 iconSize: 18
                                 source: Quickshell.shellDir + "/assets/icons/Close.svg"
                                 onClicked: ConnectivityService.passwordPromptSsid = ""
+                            }
+                        }
+                    }
+                }
+            }
+                    }
+                }
+
+                // --- KNOWN NETWORKS SECTION ---
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    visible: ConnectivityService.knownWifiList.length > 0
+
+                    Text {
+                        text: "KNOWN NETWORKS"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 10
+                        font.bold: true
+                        color: "#888888"
+                        horizontalAlignment: Text.AlignLeft
+                        Layout.leftMargin: 4
+                    }
+
+                    Repeater {
+                        model: ConnectivityService.knownWifiList
+
+                        Rectangle {
+                            id: knownDelegate
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 36
+                            radius: 8
+                            color: knownData.active ? Theme.primaryBg : (knownMouse.containsMouse ? Theme.itemHoverBg : Theme.itemBg)
+                            border.color: knownData.active ? Theme.primaryBorder : "transparent"
+                            border.width: knownData.active ? 1 : 0
+
+                            readonly property var knownData: modelData
+                            readonly property bool isConnecting: ConnectivityService.connectingSsid === knownData.name
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 150
+                                }
+                            }
+
+                            MouseArea {
+                                id: knownMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (knownData.active) {
+                                        ConnectivityService.disconnectWifi(knownData.name);
+                                    } else {
+                                        ConnectivityService.connectWifi(knownData.name, "", false);
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 5
+                                spacing: 10
+
+                                IconImage {
+                                    implicitSize: 16
+                                    source: knownData.active
+                                        ? (Quickshell.shellDir + "/assets/icons/Wifi-High.svg")
+                                        : (Quickshell.shellDir + "/assets/icons/Wifi-Zero.svg")
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                Text {
+                                    text: knownData.name
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: Theme.fontSize
+                                    font.bold: knownData.active
+                                    color: Theme.normalText
+                                    elide: Text.ElideRight
+                                    horizontalAlignment: Text.AlignLeft
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                Text {
+                                    text: "Connecting..."
+                                    font.family: Theme.fontFamily
+                                    font.pixelSize: 11
+                                    color: Theme.accentText
+                                    visible: knownDelegate.isConnecting
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                // Forget Network Button (inside row)
+                                IconButton {
+                                    Layout.preferredWidth: 26
+                                    Layout.preferredHeight: 26
+                                    Layout.alignment: Qt.AlignVCenter
+                                    customRadius: 6
+                                    buttonStyle: Button.Style.Normal
+                                    backgroundColor: "transparent"
+                                    hoverColor: Theme.cardHoverBg
+                                    iconSize: 16
+                                    source: Quickshell.shellDir + "/assets/icons/Close.svg"
+                                    onClicked: ConnectivityService.forgetWifi(knownData.name)
+                                }
                             }
                         }
                     }

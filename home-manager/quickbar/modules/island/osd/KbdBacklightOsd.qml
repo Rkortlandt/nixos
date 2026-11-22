@@ -12,8 +12,8 @@ Row {
     readonly property real kbdPercent: (kbdMaxBrightness > 0) ? (kbdBrightness / kbdMaxBrightness) * 100 : (kbdIsOn ? 100 : 0)
 
     IconImage {
-        implicitSize: 18
-        source: Quickshell.shellDir + "/assets/icons/Keyboard-Brightness.svg"
+        implicitSize: 22
+        source: Quickshell.shellDir + "/assets/icons/Keyboard.svg"
         anchors.verticalCenter: parent.verticalCenter
     }
 

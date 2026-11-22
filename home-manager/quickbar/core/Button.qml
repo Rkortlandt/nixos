@@ -187,6 +187,8 @@ Rectangle {
     Item {
         id: contentContainer
         anchors.centerIn: parent
+        width: implicitWidth
+        height: implicitHeight
         implicitWidth: children.length === 1 ? (children[0].implicitWidth > 0 ? children[0].implicitWidth : children[0].width) : childrenRect.width
         implicitHeight: children.length === 1 ? (children[0].implicitHeight > 0 ? children[0].implicitHeight : children[0].height) : childrenRect.height
     }

@@ -23,7 +23,7 @@ Row {
     }
 
     IconImage {
-        implicitSize: 18
+        implicitSize: 22
         source: root.wifiIcon
         anchors.verticalCenter: parent.verticalCenter
     }

@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 Singleton {
     id: root
@@ -13,6 +14,49 @@ Singleton {
     readonly property real screenPercent: (screenMaxBrightness > 0)
         ? (screenBrightness / screenMaxBrightness) * 100
         : 100
+
+    // Display refresh rate tracking (for HRR brightness icons)
+    readonly property real refreshRate: {
+        let mon = Hyprland.focusedMonitor;
+        if (!mon && Hyprland.monitors && Hyprland.monitors.values && Hyprland.monitors.values.length > 0) {
+            mon = Hyprland.monitors.values[0];
+        }
+        return mon?.lastIpcObject?.refreshRate ?? 60;
+    }
+    readonly property bool isHighRefreshRate: refreshRate >= 90
+
+    Timer {
+        id: monitorRefreshTimer
+        interval: 2000
+        running: true
+        repeat: true
+        onTriggered: Hyprland.refreshMonitors()
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (!event) return;
+            if (event.name === "monitoradded"
+                    || event.name === "monitorremoved"
+                    || event.name === "configreloaded"
+                    || event.name === "focusedmon") {
+                Hyprland.refreshMonitors();
+            }
+        }
+    }
+
+    function getBrightnessIcon(percent, isHrr) {
+        let hrr = (isHrr !== undefined) ? isHrr : root.isHighRefreshRate;
+        let level;
+        if (percent >= 80) level = "VeryHigh";
+        else if (percent >= 60) level = "High";
+        else if (percent >= 40) level = "Mid";
+        else if (percent >= 20) level = "Low";
+        else level = "VeryLow";
+        let suffix = hrr ? "-HRR" : "";
+        return Quickshell.shellDir + "/assets/icons/Brightness-" + level + suffix + ".svg";
+    }
 
     // Keyboard backlight
     property int kbdBrightness: 0

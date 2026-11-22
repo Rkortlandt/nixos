@@ -10,8 +10,8 @@ Row {
     signal interaction
 
     IconImage {
-        implicitSize: 18
-        source: Quickshell.shellDir + "/assets/icons/Brightness.svg"
+        implicitSize: 22
+        source: BacklightService.getBrightnessIcon(root.brightnessPercent, BacklightService.isHighRefreshRate)
         anchors.verticalCenter: parent.verticalCenter
     }
 

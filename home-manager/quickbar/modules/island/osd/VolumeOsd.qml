@@ -23,7 +23,7 @@ Row {
     }
 
     IconImage {
-        implicitSize: 18
+        implicitSize: 22
         source: root.getVolumeIcon(root.audioSink?.audio?.volume ?? 0, root.audioSink?.audio?.muted ?? false)
         anchors.verticalCenter: parent.verticalCenter
     }

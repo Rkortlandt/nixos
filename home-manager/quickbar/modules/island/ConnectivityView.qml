@@ -183,17 +183,108 @@ FocusScope {
         }
 
         // =====================================================================
-        // CONTENT AREA (WI-FI vs BLUETOOTH)
+        // CONTENT AREA (LEFT CONTROLS + WI-FI / BLUETOOTH LIST + RIGHT MARGIN)
         // =====================================================================
-        Item {
+        RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
+            spacing: 8
 
-            Loader {
-                id: tabContentLoader
-                anchors.fill: parent
-                source: ConnectivityService.activeTab === "wifi" ? "WifiView.qml" : "BluetoothView.qml"
+            // Left Margin Controls (aligned vertically under Back button)
+            ColumnLayout {
+                Layout.preferredWidth: 32
+                Layout.fillHeight: true
+                spacing: 8
+
+                readonly property bool isWifi: ConnectivityService.activeTab === "wifi"
+                readonly property bool isPowered: isWifi ? ConnectivityService.wifiEnabled : ConnectivityService.btPowered
+                readonly property bool isScanning: isWifi ? ConnectivityService.wifiScanning : ConnectivityService.btScanning
+
+                // Power Toggle Button
+                IconButton {
+                    id: powerToggleBtn
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                    customRadius: 6
+                    buttonStyle: parent.isPowered ? Button.Style.Primary : Button.Style.Normal
+                    backgroundColor: parent.isPowered ? Theme.primaryBg : Theme.cardBg
+                    hoverColor: parent.isPowered ? Theme.primaryBg : Theme.cardHoverBg
+                    iconSize: 18
+                    source: {
+                        if (parent.isWifi) {
+                            return ConnectivityService.wifiEnabled
+                                ? (Quickshell.shellDir + "/assets/icons/Wifi-High.svg")
+                                : (Quickshell.shellDir + "/assets/icons/Wifi-Disabled.svg");
+                        }
+                        if (!ConnectivityService.btPowered) {
+                            return Quickshell.shellDir + "/assets/icons/Bluetooth-Disabled.svg";
+                        }
+                        return ConnectivityService.btHasConnectedDevice
+                            ? (Quickshell.shellDir + "/assets/icons/Bluetooth-Connected.svg")
+                            : (Quickshell.shellDir + "/assets/icons/Bluetooth.svg");
+                    }
+                    onClicked: {
+                        if (parent.isWifi) {
+                            ConnectivityService.toggleWifi();
+                        } else {
+                            ConnectivityService.toggleBt();
+                        }
+                    }
+                }
+
+                // Scan / Refresh Button
+                IconButton {
+                    id: scanBtn
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                    visible: parent.isPowered
+                    customRadius: 6
+                    buttonStyle: parent.isScanning ? Button.Style.Accent : Button.Style.Normal
+                    backgroundColor: parent.isScanning ? Theme.accentBg : Theme.cardBg
+                    hoverColor: parent.isScanning ? Theme.accentHoverBg : Theme.cardHoverBg
+                    iconSize: 24
+                    source: Quickshell.shellDir + "/assets/icons/Loading.svg"
+                    onClicked: {
+                        if (parent.isWifi) {
+                            ConnectivityService.scanWifi();
+                        } else {
+                            ConnectivityService.toggleBtDiscovery();
+                        }
+                    }
+
+                    RotationAnimation {
+                        target: scanBtn.icon
+                        property: "rotation"
+                        running: scanBtn.visible && (ConnectivityService.activeTab === "wifi" ? ConnectivityService.wifiScanning : ConnectivityService.btScanning)
+                        from: 0
+                        to: 360
+                        loops: Animation.Infinite
+                        duration: 800
+                    }
+                }
+
+                Item {
+                    Layout.fillHeight: true
+                }
+            }
+
+            // Main Content (aligned with tab switcher)
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+
+                Loader {
+                    id: tabContentLoader
+                    anchors.fill: parent
+                    source: ConnectivityService.activeTab === "wifi" ? "WifiView.qml" : "BluetoothView.qml"
+                }
+            }
+
+            // Right Margin Spacer (aligned under Close button)
+            Item {
+                Layout.preferredWidth: 32
+                Layout.fillHeight: true
             }
         }
     }

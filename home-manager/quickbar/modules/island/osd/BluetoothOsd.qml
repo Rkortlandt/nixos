@@ -10,7 +10,7 @@ Row {
     property bool connected: false
 
     IconImage {
-        implicitSize: 18
+        implicitSize: 22
         source: root.connected ? (Quickshell.shellDir + "/assets/icons/Bluetooth-Connected.svg") : (Quickshell.shellDir + "/assets/icons/Bluetooth-Disabled.svg")
         anchors.verticalCenter: parent.verticalCenter
     }
