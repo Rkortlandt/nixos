@@ -63,20 +63,22 @@ FocusScope {
                 // Smooth Sliding Active Pill
                 Rectangle {
                     id: selectionPill
-                    y: 2
-                    height: parent.height - 4
-                    width: tabContainer.tabWidth
-                    radius: 14
-                    color: Theme.primaryBg
+                    property real tabProgress: ConnectivityService.activeTab === "wifi" ? 0.0 : 1.0
 
-                    x: ConnectivityService.activeTab === "wifi" ? 2 : (parent.width - width - 2)
-
-                    Behavior on x {
+                    Behavior on tabProgress {
+                        enabled: ConnectivityService.isOpen
                         NumberAnimation {
                             duration: 260
                             easing.type: Easing.OutCubic
                         }
                     }
+
+                    y: 2
+                    height: parent.height - 4
+                    width: Math.max(0, tabContainer.tabWidth)
+                    radius: 14
+                    color: Theme.primaryBg
+                    x: 2 + tabProgress * Math.max(0, parent.width - width - 4)
                 }
 
                 Row {

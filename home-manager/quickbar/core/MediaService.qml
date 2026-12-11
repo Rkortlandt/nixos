@@ -10,21 +10,144 @@ Singleton {
     id: root
 
     // =========================================================================
-    // 1. MPRIS PLAYER STATE TRACKING
+    // 1. MPRIS PLAYER STATE TRACKING & STACK ORDER
     // =========================================================================
-    readonly property var activePlayer: {
-        let list = Mpris.players.values;
-        if (!list || list.length === 0)
-            return null;
-        for (let i = 0; i < list.length; i++) {
-            if (list[i].isPlaying)
-                return list[i];
+    // Ordered stack of valid players: index 0 is the active/top player.
+    // Pausing the active player never demotes or switches it.
+    property var playerStack: []
+    readonly property var allPlayers: Mpris.players.values
+    readonly property var activePlayer: playerStack.length > 0 ? playerStack[0] : null
+    readonly property var players: playerStack
+    readonly property bool hasMultiplePlayers: playerStack.length > 1
+
+    function isPlayerValid(p) {
+        return p !== null && p !== undefined && (p.isPlaying || (p.trackTitle && p.trackTitle.length > 0));
+    }
+
+    function syncPlayers(newlyPlayingPlayer) {
+        let rawList = Mpris.players.values || [];
+        let validList = [];
+        for (let i = 0; i < rawList.length; i++) {
+            let p = rawList[i];
+            if (isPlayerValid(p)) {
+                validList.push(p);
+            }
         }
-        for (let i = 0; i < list.length; i++) {
-            if (list[i].trackTitle && list[i].trackTitle.length > 0)
-                return list[i];
+
+        if (validList.length === 0) {
+            if (playerStack.length !== 0) {
+                playerStack = [];
+            }
+            return;
         }
-        return null;
+
+        // Preserve existing stack order for all still-valid players
+        let nextStack = [];
+        for (let i = 0; i < playerStack.length; i++) {
+            let existing = playerStack[i];
+            if (validList.indexOf(existing) !== -1) {
+                nextStack.push(existing);
+            }
+        }
+
+        // Collect newly appeared valid players
+        let added = [];
+        for (let i = 0; i < validList.length; i++) {
+            let p = validList[i];
+            if (nextStack.indexOf(p) === -1) {
+                added.push(p);
+            }
+        }
+
+        if (nextStack.length === 0) {
+            // Initial population or recovery after all previous players closed: prefer playing first
+            let playing = [];
+            let paused = [];
+            for (let i = 0; i < added.length; i++) {
+                if (added[i].isPlaying)
+                    playing.push(added[i]);
+                else
+                    paused.push(added[i]);
+            }
+            nextStack = playing.concat(paused);
+        } else {
+            let activeIsPlaying = nextStack[0].isPlaying;
+            for (let i = 0; i < added.length; i++) {
+                let p = added[i];
+                if (!activeIsPlaying && p.isPlaying) {
+                    nextStack.unshift(p);
+                    activeIsPlaying = true;
+                } else {
+                    nextStack.push(p);
+                }
+            }
+        }
+
+        // If a background player just transitioned false -> true while the active player is not playing, promote it
+        if (newlyPlayingPlayer && nextStack.length > 1) {
+            let idx = nextStack.indexOf(newlyPlayingPlayer);
+            if (idx > 0 && !nextStack[0].isPlaying) {
+                nextStack.splice(idx, 1);
+                nextStack.unshift(newlyPlayingPlayer);
+            }
+        }
+
+        let changed = nextStack.length !== playerStack.length;
+        if (!changed) {
+            for (let i = 0; i < nextStack.length; i++) {
+                if (nextStack[i] !== playerStack[i]) {
+                    changed = true;
+                    break;
+                }
+            }
+        }
+        if (changed) {
+            playerStack = nextStack;
+        }
+    }
+
+    function selectPlayer(player) {
+        if (!player)
+            return;
+        let idx = playerStack.indexOf(player);
+        if (idx <= 0)
+            return;
+        let nextStack = playerStack.slice();
+        nextStack.splice(idx, 1);
+        nextStack.unshift(player);
+        playerStack = nextStack;
+    }
+
+    Connections {
+        target: Mpris.players
+        ignoreUnknownSignals: true
+        function onValuesChanged() {
+            root.syncPlayers(null);
+        }
+    }
+
+    Instantiator {
+        model: Mpris.players.values
+        delegate: QtObject {
+            required property var modelData
+            property bool wasPlaying: modelData ? modelData.isPlaying : false
+
+            readonly property Connections _conn: Connections {
+                target: modelData ?? null
+                ignoreUnknownSignals: true
+                function onIsPlayingChanged() {
+                    let nowPlaying = modelData ? modelData.isPlaying : false;
+                    let justStarted = !wasPlaying && nowPlaying;
+                    wasPlaying = nowPlaying;
+                    root.syncPlayers(justStarted ? modelData : null);
+                }
+                function onTrackTitleChanged() {
+                    root.syncPlayers(null);
+                }
+            }
+        }
+        onObjectAdded: (index, object) => root.syncPlayers(null)
+        onObjectRemoved: (index, object) => root.syncPlayers(null)
     }
 
     readonly property bool isPlaying: activePlayer?.isPlaying ?? false
@@ -141,7 +264,10 @@ Singleton {
     }
 
     onArtUrlChanged: updateAccentColor()
-    Component.onCompleted: updateAccentColor()
+    Component.onCompleted: {
+        syncPlayers(null);
+        updateAccentColor();
+    }
 
     // =========================================================================
     // 3. PERSISTENT CAVA VISUALIZER CONNECTION
@@ -225,28 +351,60 @@ Singleton {
     function formatTime(seconds) {
         if (!seconds || isNaN(seconds) || seconds < 0)
             return "0:00";
-        let m = Math.floor(seconds / 60);
-        let s = Math.floor(seconds % 60);
-        return m + ":" + (s < 10 ? "0" + s : s);
+        let total = Math.floor(seconds);
+        let h = Math.floor(total / 3600);
+        let m = Math.floor((total % 3600) / 60);
+        let s = total % 60;
+        let sStr = s < 10 ? "0" + s : "" + s;
+        if (h > 0) {
+            let mStr = m < 10 ? "0" + m : "" + m;
+            return h + ":" + mStr + ":" + sStr;
+        }
+        return m + ":" + sStr;
     }
 
     // =========================================================================
-    // 5. OPEN / FOCUS ACTIVE MEDIA APPLICATION
+    // 5. OPEN / FOCUS ACTIVE MEDIA APPLICATION (WITH BACK-AND-FORTH TOGGLE)
     // =========================================================================
     signal playerAppOpened()
+    property var previousFocusState: null
+
+    Process {
+        id: hyprNoWarpProc
+    }
+
+    function dispatchNoWarp(commands) {
+        if (!commands || commands.length === 0)
+            return;
+        let batch = "keyword cursor:no_warps true ; "
+            + commands.map(c => "dispatch " + c).join(" ; ")
+            + " ; keyword cursor:no_warps false";
+        hyprNoWarpProc.running = false;
+        hyprNoWarpProc.command = ["hyprctl", "--batch", batch];
+        hyprNoWarpProc.running = true;
+    }
+
+    function formatHyprAddress(addr) {
+        if (!addr)
+            return "";
+        let s = String(addr);
+        return s.startsWith("0x") ? s : ("0x" + s);
+    }
+
+    function closeSpecialWorkspaceCmd(specialWsName) {
+        if (!specialWsName || specialWsName.length === 0)
+            return "";
+        let shortName = specialWsName.startsWith("special:")
+            ? specialWsName.substring("special:".length)
+            : specialWsName;
+        return shortName.length > 0 ? ("togglespecialworkspace " + shortName) : "togglespecialworkspace";
+    }
 
     function openActivePlayer() {
         if (!activePlayer)
             return;
 
-        // 1. Try standard MPRIS raise if supported
-        if (activePlayer.canRaise && typeof activePlayer.raise === "function") {
-            try {
-                activePlayer.raise();
-            } catch (e) {}
-        }
-
-        // 2. Identify candidate keys to match in Hyprland
+        // 1. Identify candidate keys to match in Hyprland
         let de = (activePlayer.desktopEntry || "").toLowerCase();
         let id = (activePlayer.identity || "").toLowerCase();
         let dbus = (activePlayer.dbusName || "").toLowerCase();
@@ -294,27 +452,128 @@ Singleton {
             }
         }
 
-        if (targetToplevel) {
-            let wsName = (targetToplevel.workspace && targetToplevel.workspace.name) ? targetToplevel.workspace.name : "";
-            if (wsName.startsWith("special:")) {
-                let specialName = wsName.substring("special:".length);
-                let currentSpecial = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.lastIpcObject && Hyprland.focusedMonitor.lastIpcObject.specialWorkspace) ? Hyprland.focusedMonitor.lastIpcObject.specialWorkspace.name : "";
-                if (currentSpecial !== wsName) {
-                    Hyprland.dispatch("togglespecialworkspace " + specialName);
-                }
-            } else if (wsName.length > 0) {
-                Hyprland.dispatch("workspace " + wsName);
-            }
-            if (targetToplevel.address) {
-                Hyprland.dispatch("focuswindow address:" + targetToplevel.address);
-            }
-        } else {
-            let fallback = de || id || dbusBase;
-            if (fallback.length > 0) {
-                Hyprland.dispatch("focuswindow " + fallback);
+        // 2. Capture current Hyprland position
+        let currentSpecial = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.lastIpcObject && Hyprland.focusedMonitor.lastIpcObject.specialWorkspace)
+            ? (Hyprland.focusedMonitor.lastIpcObject.specialWorkspace.name || "")
+            : "";
+        let currentWorkspace = (Hyprland.focusedMonitor && Hyprland.focusedMonitor.activeWorkspace && Hyprland.focusedMonitor.activeWorkspace.name)
+            ? Hyprland.focusedMonitor.activeWorkspace.name
+            : ((Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.name) ? Hyprland.focusedWorkspace.name : "");
+        let currentAddress = (Hyprland.activeToplevel && Hyprland.activeToplevel.address)
+            ? String(Hyprland.activeToplevel.address)
+            : "";
+
+        let targetWs = (targetToplevel && targetToplevel.workspace && targetToplevel.workspace.name)
+            ? targetToplevel.workspace.name
+            : "";
+        let targetAddr = (targetToplevel && targetToplevel.address)
+            ? String(targetToplevel.address)
+            : "";
+
+        // 3. If already at the media source and we have a saved previous position, navigate back
+        let isAtTarget = false;
+        if (root.previousFocusState && targetToplevel) {
+            let onTargetWs = targetWs.startsWith("special:")
+                ? (currentSpecial === targetWs)
+                : (currentSpecial.length === 0 && currentWorkspace === targetWs);
+            if ((targetAddr.length > 0 && currentAddress === targetAddr) ||
+                (onTargetWs && root.previousFocusState.targetAddress === targetAddr)) {
+                isAtTarget = true;
             }
         }
 
+        if (isAtTarget) {
+            let prev = root.previousFocusState;
+            root.previousFocusState = null;
+            let cmds = [];
+
+            if (prev.specialWorkspace && prev.specialWorkspace.length > 0) {
+                if (prev.workspaceName && prev.workspaceName.length > 0 && currentWorkspace !== prev.workspaceName) {
+                    cmds.push("workspace " + prev.workspaceName);
+                }
+                if (currentSpecial !== prev.specialWorkspace) {
+                    let prevSpecialShort = prev.specialWorkspace.startsWith("special:")
+                        ? prev.specialWorkspace.substring("special:".length)
+                        : prev.specialWorkspace;
+                    cmds.push(prevSpecialShort.length > 0 ? ("togglespecialworkspace " + prevSpecialShort) : "togglespecialworkspace");
+                }
+            } else {
+                // Returning to a normal workspace: leave any currently open special workspace
+                if (currentSpecial.length > 0) {
+                    let closeCmd = closeSpecialWorkspaceCmd(currentSpecial);
+                    if (closeCmd.length > 0) cmds.push(closeCmd);
+                }
+                if (prev.workspaceName && prev.workspaceName.length > 0 && currentWorkspace !== prev.workspaceName) {
+                    cmds.push("workspace " + prev.workspaceName);
+                }
+            }
+
+            if (prev.windowAddress && prev.windowAddress.length > 0) {
+                let exists = false;
+                for (let i = 0; i < toplevelList.length; i++) {
+                    if (toplevelList[i] && String(toplevelList[i].address) === prev.windowAddress) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (exists) {
+                    cmds.push("focuswindow address:" + formatHyprAddress(prev.windowAddress));
+                }
+            }
+
+            dispatchNoWarp(cmds);
+            MenuService.close();
+            root.playerAppOpened();
+            return;
+        }
+
+        // 4. Navigating TO the media source: remember current position
+        root.previousFocusState = {
+            workspaceName: currentWorkspace,
+            specialWorkspace: currentSpecial,
+            windowAddress: currentAddress,
+            targetAddress: targetAddr
+        };
+
+        let cmds = [];
+
+        if (targetToplevel) {
+            if (targetWs.startsWith("special:")) {
+                let specialName = targetWs.substring("special:".length);
+                if (currentSpecial !== targetWs) {
+                    cmds.push(specialName.length > 0 ? ("togglespecialworkspace " + specialName) : "togglespecialworkspace");
+                }
+            } else {
+                // Target is on a normal workspace: leave any currently open special workspace
+                if (currentSpecial.length > 0) {
+                    let closeCmd = closeSpecialWorkspaceCmd(currentSpecial);
+                    if (closeCmd.length > 0) cmds.push(closeCmd);
+                }
+                if (targetWs.length > 0) {
+                    cmds.push("workspace " + targetWs);
+                }
+            }
+            if (targetAddr.length > 0) {
+                cmds.push("focuswindow address:" + formatHyprAddress(targetAddr));
+            }
+        } else {
+            // Fallback: try MPRIS raise and Hyprland class match
+            if (activePlayer.canRaise && typeof activePlayer.raise === "function") {
+                try {
+                    activePlayer.raise();
+                } catch (e) {}
+            }
+            if (currentSpecial.length > 0) {
+                let closeCmd = closeSpecialWorkspaceCmd(currentSpecial);
+                if (closeCmd.length > 0) cmds.push(closeCmd);
+            }
+            let fallback = de || id || dbusBase;
+            if (fallback.length > 0) {
+                cmds.push("focuswindow " + fallback);
+            }
+        }
+
+        dispatchNoWarp(cmds);
         MenuService.close();
         root.playerAppOpened();
     }
