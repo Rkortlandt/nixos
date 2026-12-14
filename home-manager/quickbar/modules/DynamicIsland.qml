@@ -23,14 +23,14 @@ PanelWindow {
 
     anchors {
         top: true
-        bottom: true
-        left: true
-        right: true
     }
     margins {
         top: 4
     }
     exclusionMode: ExclusionMode.Ignore
+
+    implicitWidth: 560
+    implicitHeight: 520
 
     property bool isScreenFocused: true
     visible: root.isScreenFocused
@@ -54,44 +54,39 @@ PanelWindow {
 
     color: "transparent"
 
-    // Wayland input mask:
-    // When closed in fullscreen, exclude islandPill so top-center clicks pass through.
-    // When closed normally, ONLY the visible island pill captures mouse clicks.
-    // When open, the island pill AND the backdrop below the top bar capture clicks (leaving the bar row clickable).
+    // Wayland input mask: only the visible island pill captures pointer input
     mask: Region {
-        Region {
-            item: root.isAnyModalOpen ? backdropArea : (root.hideInFullscreen ? null : islandPill)
-        }
-        Region {
-            item: root.hideInFullscreen ? null : islandPill
-        }
+        item: root.hideInFullscreen ? null : islandPill
     }
 
-    // Dismissal backdrop covering everything below the top bar height
-    MouseArea {
-        id: backdropArea
-        z: 1
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.top: parent.top
-        anchors.topMargin: Theme.defaultHeight + 4
-        enabled: root.isAnyModalOpen
-        focus: root.isAnyModalOpen
-        Keys.onEscapePressed: event => {
-            ConnectivityService.close();
-            MenuService.close();
-            LauncherService.close();
-            NotificationService.close();
-            WallpaperService.close();
-            event.accepted = true;
+    // Separate full-screen click-to-dismiss backdrop window (unmapped / 0 GPU when no modal is open)
+    PanelWindow {
+        id: modalBackdropWindow
+        screen: root.screen
+        visible: root.isScreenFocused && root.isAnyModalOpen
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
         }
-        onClicked: {
-            ConnectivityService.close();
-            MenuService.close();
-            LauncherService.close();
-            NotificationService.close();
-            WallpaperService.close();
+        margins {
+            top: Theme.defaultHeight + 8
+        }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {
+                ConnectivityService.close();
+                MenuService.close();
+                LauncherService.close();
+                NotificationService.close();
+                WallpaperService.close();
+            }
         }
     }
 

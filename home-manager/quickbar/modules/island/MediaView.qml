@@ -116,14 +116,11 @@ Item {
                     model: 6
                     Rectangle {
                         width: 2.5
-                        height: (root.isPlaying && MediaService.cavaConnected) ? (root.cavaValues[index] ?? 4.0) : 4.0
+                        height: (compactContainer.visible && root.isPlaying && MediaService.cavaConnected) ? (root.cavaValues[index] ?? 4.0) : 4.0
                         radius: 1.5
                         color: root.isPlaying ? root.accentColor : "#666666"
                         anchors.verticalCenter: parent.verticalCenter
 
-                        Behavior on height {
-                            NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
-                        }
                         Behavior on color {
                             ColorAnimation { duration: 150 }
                         }

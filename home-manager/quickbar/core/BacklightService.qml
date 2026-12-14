@@ -77,7 +77,7 @@ Singleton {
     Process {
         id: monitorProc
         running: true
-        command: ["bash", Quickshell.shellDir + "/core/backlight_monitor.sh"]
+        command: [Quickshell.shellDir + "/core/.quickbar-helper", "backlight"]
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: data => {
@@ -119,7 +119,15 @@ Singleton {
 
     function adjustScreen(deltaPercent) {
         let adj = deltaPercent > 0 ? `+${deltaPercent}%` : `${Math.abs(deltaPercent)}%-`;
+        setBrightnessProc.running = false;
         setBrightnessProc.command = ["brightnessctl", "set", adj];
+        setBrightnessProc.running = true;
+    }
+
+    function setScreenPercent(percent) {
+        let clamped = Math.max(1, Math.min(100, Math.round(percent)));
+        setBrightnessProc.running = false;
+        setBrightnessProc.command = ["brightnessctl", "set", clamped + "%"];
         setBrightnessProc.running = true;
     }
 

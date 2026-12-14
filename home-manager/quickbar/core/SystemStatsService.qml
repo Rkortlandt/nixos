@@ -32,7 +32,7 @@ Singleton {
 
     Process {
         id: statsProc
-        command: ["bash", Quickshell.shellDir + "/core/system_stats.sh"]
+        command: [Quickshell.shellDir + "/core/.quickbar-helper", "stats"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let parts = this.text.trim().split(/\s+/);

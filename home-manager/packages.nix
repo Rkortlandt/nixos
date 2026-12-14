@@ -66,6 +66,7 @@
     mpg123
     cava
     obs-studio
+    blockbench
 
     # Productivity & Communication
     discord

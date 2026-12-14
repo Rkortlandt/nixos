@@ -21,7 +21,8 @@ Row {
         implicitHeight: 8
         anchors.verticalCenter: parent.verticalCenter
         value: root.brightnessPercent / 100.0
-        onMoved: {
+        onValueModified: val => {
+            BacklightService.setScreenPercent(val * 100);
             root.interaction();
         }
     }

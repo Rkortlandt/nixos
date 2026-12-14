@@ -19,11 +19,15 @@ Rectangle {
     implicitWidth: 120
     implicitHeight: 10
 
+    // Internal drag value so dragging stays instant without overwriting external bindings on `value`
+    property real _interactiveValue: 0.0
+    readonly property real displayValue: mouseArea.pressed ? _interactiveValue : value
+
     // Normalised position (0.0 to 1.0)
     readonly property real position: {
         let range = root.to - root.from;
         if (range <= 0) return 0.0;
-        return Math.max(0.0, Math.min(1.0, (root.value - root.from) / range));
+        return Math.max(0.0, Math.min(1.0, (root.displayValue - root.from) / range));
     }
 
     // Signals
@@ -55,8 +59,8 @@ Rectangle {
         }
 
         rawVal = Math.max(root.from, Math.min(root.to, rawVal));
-        if (root.value !== rawVal) {
-            root.value = rawVal;
+        if (root._interactiveValue !== rawVal || root.value !== rawVal) {
+            root._interactiveValue = rawVal;
             root.moved();
             root.valueModified(rawVal);
         }
@@ -82,7 +86,7 @@ Rectangle {
             if (delta === 0) return;
             let newVal = Math.max(root.from, Math.min(root.to, root.value + delta));
             if (root.value !== newVal) {
-                root.value = newVal;
+                root._interactiveValue = newVal;
                 root.moved();
                 root.valueModified(newVal);
             }

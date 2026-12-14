@@ -34,9 +34,9 @@ Row {
         implicitHeight: 8
         anchors.verticalCenter: parent.verticalCenter
         value: root.audioSink?.audio?.volume ?? 0
-        onMoved: {
+        onValueModified: val => {
             if (root.audioSink?.audio) {
-                root.audioSink.audio.volume = value;
+                root.audioSink.audio.volume = val;
             }
             root.interaction();
         }

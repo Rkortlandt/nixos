@@ -1,4 +1,4 @@
-{ config, pkgs, ...} : {
+{ config, lib, pkgs, ... }: {
   imports = [
 # Paths to other modules.
 # Compose this module out of smaller ones.
@@ -33,7 +33,8 @@
       prime = {
         offload = {
           enable = true;
-          enableOffloadCmd = true; # gives you the `nvidia-offload` wrapper script
+          # Custom nvidia-offload wrapper below also restores NVIDIA EGL/Vulkan ICDs
+          enableOffloadCmd = false;
         };
 # sync.enable must NOT be true — mutually exclusive with finegrained
 # reverseSync.enable must NOT be true either
@@ -43,6 +44,17 @@
       };
 
       package = config.boot.kernelPackages.nvidiaPackages.stable;
+    };
+
+    # Keep Hyprland, Xwayland, and desktop apps (Vivaldi, Discord, etc.) on the AMD iGPU
+    # by default so NVIDIA fine-grained runtime D3 can power the dGPU off when idle.
+    # Use `nvidia-offload <cmd>` (or `nvidia-offload %command%` in Steam) to run on the dGPU.
+    environment.sessionVariables = {
+      AQ_DRM_DEVICES = lib.mkDefault "/dev/dri/by-path/pci-0000:65:00.0-card:/dev/dri/by-path/pci-0000:64:00.0-card";
+      __GLX_VENDOR_LIBRARY_NAME = lib.mkDefault "mesa";
+      __EGL_VENDOR_LIBRARY_FILENAMES = lib.mkDefault "/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json:/run/opengl-driver-32/share/glvnd/egl_vendor.d/50_mesa.json";
+      VK_DRIVER_FILES = lib.mkDefault "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json:/run/opengl-driver-32/share/vulkan/icd.d/radeon_icd.i686.json";
+      VK_ICD_FILENAMES = lib.mkDefault "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json:/run/opengl-driver-32/share/vulkan/icd.d/radeon_icd.i686.json";
     };
 
 # Thermald is intel only
@@ -69,6 +81,16 @@
     };
 
     environment.systemPackages = with pkgs; [
+      (writeShellScriptBin "nvidia-offload" ''
+        export __NV_PRIME_RENDER_OFFLOAD=1
+        export __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0
+        export __GLX_VENDOR_LIBRARY_NAME=nvidia
+        export __VK_LAYER_NV_optimus=NVIDIA_only
+        export __EGL_VENDOR_LIBRARY_FILENAMES=/run/opengl-driver/share/glvnd/egl_vendor.d/10_nvidia.json:/run/opengl-driver-32/share/glvnd/egl_vendor.d/10_nvidia.json
+        export VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json:/run/opengl-driver-32/share/vulkan/icd.d/nvidia_icd.json
+        export VK_ICD_FILENAMES=/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json:/run/opengl-driver-32/share/vulkan/icd.d/nvidia_icd.json
+        exec "$@"
+      '')
     ];
   };
 }

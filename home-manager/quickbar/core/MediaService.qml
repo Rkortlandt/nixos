@@ -255,8 +255,8 @@ Singleton {
         }
         accentProc.pendingUrl = url;
         accentProc.command = [
-            "python3",
-            Quickshell.shellDir + "/core/extract_accent.py",
+            Quickshell.shellDir + "/core/.quickbar-helper",
+            "accent",
             url,
             "#ffffff"
         ];
@@ -280,7 +280,11 @@ Singleton {
     Process {
         id: cavaProc
         running: root.isPlaying
-        command: ["bash", Quickshell.shellDir + "/core/cava_visualizer.sh"]
+        command: [
+            Quickshell.shellDir + "/core/.cava-fast/bin/cava",
+            "-p",
+            Quickshell.shellDir + "/core/cava.conf"
+        ]
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: data => {

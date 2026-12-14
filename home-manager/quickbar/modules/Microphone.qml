@@ -49,9 +49,9 @@ RevealerButton {
             anchors.left: parent.left
             anchors.leftMargin: 4
             value: root.audioSource?.audio?.volume ?? 0
-            onMoved: {
+            onValueModified: val => {
                 if (root.audioSource?.audio) {
-                    root.audioSource.audio.volume = value;
+                    root.audioSource.audio.volume = val;
                 }
             }
         }

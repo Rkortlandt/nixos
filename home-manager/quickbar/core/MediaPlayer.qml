@@ -316,6 +316,7 @@ Row {
                 readonly property real progressFraction: (MediaService.length > 0)
                     ? Math.min(1.0, Math.max(0.0, MediaService.currentPosition / MediaService.length))
                     : 0.0
+                readonly property bool cavaActive: root.visible && MediaService.isPlaying && MediaService.cavaConnected
                 readonly property real barWidth: 2.5
                 readonly property real targetPitch: 5.75
                 readonly property int effectiveBars: Math.max(
@@ -335,28 +336,32 @@ Row {
                             id: barDot
                             readonly property real barFraction: index / Math.max(1, cavaProgressBar.effectiveBars - 1)
                             readonly property bool isPlayed: barFraction <= cavaProgressBar.progressFraction
+                            readonly property real greyCavaSpan: (1.0 - cavaProgressBar.progressFraction) * 0.5
+                            readonly property real cavaAmplitudeFactor: {
+                                if (isPlayed)
+                                    return 1.0;
+                                if (greyCavaSpan <= 0.001)
+                                    return 0.0;
+                                let dist = barFraction - cavaProgressBar.progressFraction;
+                                if (dist >= greyCavaSpan)
+                                    return 0.0;
+                                return Math.pow(1.0 - (dist / greyCavaSpan), 0.75);
+                            }
                             readonly property int cavaIdx: (MediaService.cavaBars && MediaService.cavaBars.length > 0)
                                 ? Math.min(MediaService.cavaBars.length - 1, Math.round(index * (MediaService.cavaBars.length - 1) / Math.max(1, cavaProgressBar.effectiveBars - 1)))
                                 : 0
-                            readonly property real rawVal: (MediaService.cavaConnected && MediaService.cavaBars && MediaService.cavaBars.length > 0)
+                            readonly property real rawVal: (cavaProgressBar.cavaActive && MediaService.cavaBars && MediaService.cavaBars.length > 0)
                                 ? MediaService.cavaBars[cavaIdx]
                                 : 0
-                            readonly property real cavaHeight: (MediaService.isPlaying && MediaService.cavaConnected)
-                                ? Math.max(3.0, Math.min(27.0, 3.0 + (rawVal / 100.0) * 24.0))
+                            readonly property real cavaHeight: (cavaProgressBar.cavaActive && cavaAmplitudeFactor > 0.0)
+                                ? Math.max(3.0, Math.min(27.0, 3.0 + (rawVal / 100.0) * 24.0 * cavaAmplitudeFactor))
                                 : 3.0
 
                             width: cavaProgressBar.barWidth
-                            height: isPlayed ? cavaHeight : 3.0
+                            height: cavaHeight
                             radius: 1.5
                             color: isPlayed ? MediaService.accentColor : "#44ffffff"
                             anchors.verticalCenter: parent.verticalCenter
-
-                            Behavior on height {
-                                NumberAnimation {
-                                    duration: 90
-                                    easing.type: Easing.OutQuad
-                                }
-                            }
 
                             Behavior on color {
                                 ColorAnimation {
