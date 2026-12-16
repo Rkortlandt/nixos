@@ -1,5 +1,6 @@
 // modules/DynamicIsland.qml
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -15,11 +16,11 @@ import "island/menu"
 PanelWindow {
     id: root
 
-    readonly property bool isAnyModalOpen: ConnectivityService.isOpen || MenuService.isOpen || LauncherService.isOpen || NotificationService.isOpen || WallpaperService.isOpen
+    readonly property bool isAnyModalOpen: ConnectivityService.isOpen || MenuService.isOpen || LauncherService.isOpen || NotificationService.isOpen
 
     // Force Overlay layer so it renders above fullscreen windows
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: (LauncherService.isOpen || WallpaperService.isOpen) ? WlrKeyboardFocus.Exclusive : (root.isAnyModalOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
+    WlrLayershell.keyboardFocus: (LauncherService.isOpen || (root.activeOsdMode === 7 && PamService.state === "password")) ? WlrKeyboardFocus.Exclusive : (root.isAnyModalOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
 
     anchors {
         top: true
@@ -29,7 +30,7 @@ PanelWindow {
     }
     exclusionMode: ExclusionMode.Ignore
 
-    implicitWidth: 560
+    implicitWidth: 660
     implicitHeight: 520
 
     property bool isScreenFocused: true
@@ -54,9 +55,14 @@ PanelWindow {
 
     color: "transparent"
 
-    // Wayland input mask: only the visible island pill captures pointer input
+    // Wayland input mask: only the visible island pill (and left switcher when a modal is open) capture pointer input
     mask: Region {
-        item: root.hideInFullscreen ? null : islandPill
+        Region {
+            item: root.hideInFullscreen ? null : islandPill
+        }
+        Region {
+            item: (root.hideInFullscreen || !root.isAnyModalOpen) ? null : switcherPill
+        }
     }
 
     // Separate full-screen click-to-dismiss backdrop window (unmapped / 0 GPU when no modal is open)
@@ -85,7 +91,6 @@ PanelWindow {
                 MenuService.close();
                 LauncherService.close();
                 NotificationService.close();
-                WallpaperService.close();
             }
         }
     }
@@ -99,6 +104,8 @@ PanelWindow {
     // 3: Keyboard Backlight
     // 4: Wi-Fi
     // 5: Bluetooth
+    // 6: Notification
+    // 7: PAM / Polkit Face ID Auth
     property int activeOsdMode: 0
     readonly property bool isOsdActive: activeOsdMode !== 0
 
@@ -119,10 +126,18 @@ PanelWindow {
     }
 
     function triggerOsd(mode, duration = 1800) {
+        // Do not let lower-priority OSDs interrupt an active PAM/Polkit auth prompt
+        if (activeOsdMode === 7 && PamService.isActive && mode !== 7) {
+            return;
+        }
         isMediaExpanded = false;
         activeOsdMode = mode;
-        osdDismissTimer.interval = duration;
-        osdDismissTimer.restart();
+        if (mode === 7) {
+            osdDismissTimer.stop();
+        } else {
+            osdDismissTimer.interval = duration;
+            osdDismissTimer.restart();
+        }
     }
 
     Timer {
@@ -224,6 +239,144 @@ PanelWindow {
         }
     }
 
+    // -------------------------------------------------------------------------
+    // 7. PAM / Polkit Face ID Auth Events (via PamService)
+    // -------------------------------------------------------------------------
+    Connections {
+        target: PamService
+        function onAuthStateUpdated(newState) {
+            if (newState === "idle") {
+                if (root.activeOsdMode === 7) {
+                    root.activeOsdMode = 0;
+                }
+            } else {
+                // Close any open modal if an interactive Polkit request arrives
+                if (PamService.isInteractive && root.isAnyModalOpen) {
+                    ConnectivityService.close();
+                    MenuService.close();
+                    LauncherService.close();
+                    NotificationService.close();
+                }
+                root.triggerOsd(7);
+            }
+        }
+    }
+
+    // =========================================================================
+    // LEFT SWITCHER MENU (Resizes with Dynamic Island & switches views)
+    // =========================================================================
+    Rectangle {
+        id: switcherPill
+        z: 2
+        anchors.right: islandPill.left
+        anchors.rightMargin: 8
+        anchors.top: islandPill.top
+        width: 44
+        height: Math.min(islandPill.height, 268)
+        radius: Math.min(20, width / 2)
+        color: Theme.normalBg
+        clip: true
+
+        opacity: (root.isAnyModalOpen && !root.hideInFullscreen) ? 1.0 : 0.0
+        scale: root.isAnyModalOpen ? 1.0 : 0.88
+        visible: opacity > 0.01
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutCubic
+            }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: 260
+                easing.type: Easing.OutBack
+                easing.overshoot: 1.05
+            }
+        }
+
+        // Prevent clicks on empty switcher space from falling through
+        MouseArea {
+            anchors.fill: parent
+            onClicked: {}
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.topMargin: 12
+            anchors.bottomMargin: 12
+            anchors.leftMargin: 6
+            anchors.rightMargin: 6
+            spacing: 0
+
+            // 1. Home (Main Menu)
+            IconButton {
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: 32
+                implicitHeight: 32
+                customRadius: 10
+                buttonStyle: Button.Style.Normal
+                backgroundColor: MenuService.isOpen ? Theme.primaryBg : "transparent"
+                hoverColor: MenuService.isOpen ? Theme.primaryHoverBg : "#1a1a1a"
+                bordered: false
+                iconSize: 15
+                source: Quickshell.shellDir + "/assets/icons/Home.svg"
+                onClicked: MenuService.open()
+            }
+
+            Item { Layout.fillHeight: true }
+
+            // 2. Connectivity (Wi-Fi / Bluetooth)
+            IconButton {
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: 32
+                implicitHeight: 32
+                customRadius: 10
+                buttonStyle: Button.Style.Normal
+                backgroundColor: ConnectivityService.isOpen ? Theme.primaryBg : "transparent"
+                hoverColor: ConnectivityService.isOpen ? Theme.primaryHoverBg : "#1a1a1a"
+                bordered: false
+                iconSize: 16
+                source: Quickshell.shellDir + "/assets/icons/Connectivity.svg"
+                onClicked: ConnectivityService.open("wifi")
+            }
+
+            Item { Layout.fillHeight: true }
+
+            // 3. App Launcher
+            IconButton {
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: 32
+                implicitHeight: 32
+                customRadius: 10
+                buttonStyle: Button.Style.Normal
+                backgroundColor: LauncherService.isOpen ? Theme.primaryBg : "transparent"
+                hoverColor: LauncherService.isOpen ? Theme.primaryHoverBg : "#1a1a1a"
+                bordered: false
+                iconSize: 15
+                source: Quickshell.shellDir + "/assets/icons/App-Menu.svg"
+                onClicked: LauncherService.open()
+            }
+
+            Item { Layout.fillHeight: true }
+
+            // 4. Notifications
+            IconButton {
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: 32
+                implicitHeight: 32
+                customRadius: 10
+                buttonStyle: Button.Style.Normal
+                backgroundColor: NotificationService.isOpen ? Theme.primaryBg : "transparent"
+                hoverColor: NotificationService.isOpen ? Theme.primaryHoverBg : "#1a1a1a"
+                bordered: false
+                iconSize: 15
+                source: Quickshell.shellDir + "/assets/icons/Notification.svg"
+                onClicked: NotificationService.open()
+            }
+        }
+    }
+
     // =========================================================================
     // MORPHING CAPSULE (GPU rendered, sub-pixel smooth)
     // =========================================================================
@@ -236,19 +389,7 @@ PanelWindow {
         readonly property bool shouldShowIsland: root.isScreenFocused
 
         readonly property real currentContentWidth: {
-            if (WallpaperService.isOpen) {
-                return 500;
-            }
-            if (NotificationService.isOpen) {
-                return 500;
-            }
-            if (LauncherService.isOpen) {
-                return 500;
-            }
-            if (MenuService.isOpen) {
-                return 500;
-            }
-            if (ConnectivityService.isOpen) {
+            if (root.isAnyModalOpen) {
                 return 420;
             }
             if (root.isOsdActive) {
@@ -265,6 +406,8 @@ PanelWindow {
                     return btItem.implicitWidth;
                 case 6:
                     return 420;
+                case 7:
+                    return authOsdItem.implicitWidth;
                 }
             }
             if (root.hasActiveTrack) {
@@ -274,24 +417,27 @@ PanelWindow {
         }
 
         readonly property real targetWidth: {
-            if (NotificationService.isOpen || LauncherService.isOpen || MenuService.isOpen || WallpaperService.isOpen) {
-                return 500;
-            }
-            if (ConnectivityService.isOpen || effectiveMediaExpanded || root.activeOsdMode === 6) {
+            if (root.isAnyModalOpen || effectiveMediaExpanded || root.activeOsdMode === 6 || (root.activeOsdMode === 7 && PamService.isInteractive)) {
                 return 420;
             }
             return currentContentWidth + 24;
         }
 
         readonly property real targetHeight: {
-            if (NotificationService.isOpen || LauncherService.isOpen || WallpaperService.isOpen) {
-                return 480;
+            if (LauncherService.isOpen) {
+                return 360;
             }
             if (MenuService.isOpen) {
-                return 320; // was 520 with weather section
+                return 268;
             }
-            if (ConnectivityService.isOpen) {
+            if (NotificationService.isOpen || ConnectivityService.isOpen) {
                 return 320;
+            }
+            if (root.activeOsdMode === 7) {
+                if (PamService.isInteractive) {
+                    return PamService.state === "password" ? 116 : 74;
+                }
+                return 36;
             }
             if (root.activeOsdMode === 6) {
                 let notif = NotificationService.latestNotification;
@@ -313,10 +459,7 @@ PanelWindow {
         }
 
         readonly property real targetRadius: {
-            if (NotificationService.isOpen || LauncherService.isOpen || MenuService.isOpen || WallpaperService.isOpen) {
-                return 24;
-            }
-            if (ConnectivityService.isOpen || effectiveMediaExpanded || root.activeOsdMode === 6) {
+            if (root.isAnyModalOpen || effectiveMediaExpanded || root.activeOsdMode === 6 || (root.activeOsdMode === 7 && PamService.isInteractive)) {
                 return 20;
             }
             return targetHeight / 2;
@@ -587,6 +730,33 @@ PanelWindow {
         }
 
         // -------------------------------------------------------------
+        // ITEM 6B: PAM / Polkit Face ID Auth OSD View
+        // -------------------------------------------------------------
+        AuthOsd {
+            id: authOsdItem
+            anchors.fill: PamService.isInteractive ? parent : undefined
+            anchors.centerIn: PamService.isInteractive ? undefined : parent
+            focus: !root.isAnyModalOpen && root.activeOsdMode === 7 && PamService.state === "password"
+            opacity: (!root.isAnyModalOpen && root.activeOsdMode === 7) ? 1.0 : 0.0
+            scale: opacity > 0 ? 1.0 : 0.90
+            visible: opacity > 0.01
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: root.activeOsdMode === 7 ? 250 : 100
+                    easing.type: Easing.OutCubic
+                }
+            }
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 280
+                    easing.type: Easing.OutBack
+                    easing.overshoot: 1.05
+                }
+            }
+        }
+
+        // -------------------------------------------------------------
         // ITEM 7: Connectivity (Wi-Fi & Bluetooth) Management Page
         // -------------------------------------------------------------
         Loader {
@@ -599,7 +769,7 @@ PanelWindow {
                     id: connectivityItem
                 }
             }
-            opacity: (!MenuService.isOpen && !LauncherService.isOpen && !NotificationService.isOpen && !WallpaperService.isOpen && ConnectivityService.isOpen) ? 1.0 : 0.0
+            opacity: (!MenuService.isOpen && !LauncherService.isOpen && !NotificationService.isOpen && ConnectivityService.isOpen) ? 1.0 : 0.0
             scale: opacity > 0 ? 1.0 : 0.90
             visible: opacity > 0.01
 
@@ -631,7 +801,7 @@ PanelWindow {
                     id: mainMenuItem
                 }
             }
-            opacity: (!LauncherService.isOpen && !NotificationService.isOpen && !WallpaperService.isOpen && MenuService.isOpen) ? 1.0 : 0.0
+            opacity: (!LauncherService.isOpen && !NotificationService.isOpen && MenuService.isOpen) ? 1.0 : 0.0
             scale: opacity > 0 ? 1.0 : 0.90
             visible: opacity > 0.01
 
@@ -668,7 +838,7 @@ PanelWindow {
                     item.resetAndFocus();
                 }
             }
-            opacity: (!NotificationService.isOpen && !WallpaperService.isOpen && LauncherService.isOpen) ? 1.0 : 0.0
+            opacity: (!NotificationService.isOpen && LauncherService.isOpen) ? 1.0 : 0.0
             scale: opacity > 0 ? 1.0 : 0.90
             visible: opacity > 0.01
 
@@ -700,44 +870,7 @@ PanelWindow {
                     id: notificationViewItem
                 }
             }
-            opacity: (!WallpaperService.isOpen && NotificationService.isOpen) ? 1.0 : 0.0
-            scale: opacity > 0 ? 1.0 : 0.90
-            visible: opacity > 0.01
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 250
-                    easing.type: Easing.OutCubic
-                }
-            }
-            Behavior on scale {
-                NumberAnimation {
-                    duration: 280
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.05
-                }
-            }
-        }
-
-        // -------------------------------------------------------------
-        // ITEM 11: Wallpaper Switcher Page
-        // -------------------------------------------------------------
-        Loader {
-            id: wallpaperLoader
-            anchors.fill: parent
-            focus: WallpaperService.isOpen
-            active: WallpaperService.isOpen || opacity > 0.01
-            sourceComponent: Component {
-                WallpaperView {
-                    id: wallpaperViewItem
-                }
-            }
-            onLoaded: {
-                if (WallpaperService.isOpen && item) {
-                    item.resetAndFocus();
-                }
-            }
-            opacity: WallpaperService.isOpen ? 1.0 : 0.0
+            opacity: NotificationService.isOpen ? 1.0 : 0.0
             scale: opacity > 0 ? 1.0 : 0.90
             visible: opacity > 0.01
 

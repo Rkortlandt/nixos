@@ -12,7 +12,6 @@
   # You can import other home-manager modules here
   imports = [
     inputs.ags.homeManagerModules.default
-    inputs.dms.homeModules.dank-material-shell
     inputs.nix-flatpak.homeManagerModules.nix-flatpak
     ./bash  
     ./packages.nix
@@ -241,12 +240,6 @@
   };
 
   programs = {
-    dank-material-shell = {
-      enable = false;
-      enableSystemMonitoring = true;
-      dgop.package = inputs.dgop.packages.${pkgs.system}.default;
-    };
-
     ags = {
       enable = true;
       configDir = ./ags;
@@ -332,15 +325,15 @@ systemd.user.services.auto-float = {
   };
 };
 
-systemd.user.services.agsbar = {
+systemd.user.services.quickbar = {
   Unit = {
-    Description = "AGS Bar Desktop Shell";
+    Description = "Quickbar Desktop Shell (Quickshell Bar, Polkit Agent & Lockscreen)";
     After = [ "graphical-session.target" ];
     PartOf = [ "graphical-session.target" ];
   };
 
   Service = {
-    ExecStart = "${config.home.homeDirectory}/nixos/home-manager/agsbar/result/bin/agsbar";
+    ExecStart = "${inputs.quickshell.packages.${pkgs.system}.default}/bin/quickshell -p ${config.home.homeDirectory}/nixos/home-manager/quickbar";
     Restart = "always";
     RestartSec = "2";
   };

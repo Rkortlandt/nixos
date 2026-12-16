@@ -9,22 +9,10 @@
       url = "git+https://git.outfoxxed.me/outfoxxed/quickshell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    asus-dialpad-driver = {
-      url = "github:asus-linux-drivers/asus-dialpad-driver";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
 
 #    grab.url = "path:/home/ss-rowan/Documents/grab";
 #    grab.inputs.nixpkgs.follows = "nixpkgs";
 #
-    dms = {
-      url = "github:AvengeMedia/DankMaterialShell/stable";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-    dgop = {
-      url = "github:AvengeMedia/dgop";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
     nix-flatpak.url = "github:gmodena/nix-flatpak";
 
     zen-browser.url = "github:0xc000022070/zen-browser-flake"; 
@@ -78,7 +66,6 @@
     grub2-themes,
     ags,
     zen-browser,
-    asus-dialpad-driver,
     nix-flatpak,
     ...
   } @ inputs: let
@@ -132,12 +119,6 @@ pkgs-legacy = import nixpkgs-legacy {
       rowan-proart = nixpkgs.lib.nixosSystem {
         specialArgs = {inherit inputs outputs pkgs-legacy; };
         modules = [
-        {
-          nixpkgs.overlays = [
-            asus-dialpad-driver.overlays.default
-          ];
-        }
-        asus-dialpad-driver.nixosModules.default
           grub2-themes.nixosModules.default
           ./hosts/rowan-pro/configuration.nix
         ];

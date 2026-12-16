@@ -10,3 +10,4 @@ Backlight 1.0 Backlight.qml
 Brightness 1.0 Backlight.qml
 VolumeOsd 1.0 VolumeOsd.qml
 DynamicIsland 1.0 DynamicIsland.qml
+LockScreen 1.0 LockScreen.qml

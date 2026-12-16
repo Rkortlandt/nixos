@@ -15,6 +15,11 @@ Singleton {
     property var wallpapers: []
     property string currentWallpaper: ""
     property string targetWallpaperPath: ""
+    readonly property string defaultWallpaperPath: root.wallpaperDir + "/Wallpaper.jpg"
+    readonly property string currentWallpaperUrl: {
+        let p = root.currentWallpaper || root.defaultWallpaperPath;
+        return p.startsWith("file://") ? p : ("file://" + p);
+    }
 
     // Scan Wallpapers directory and detect active swaybg wallpaper
     Process {
@@ -64,7 +69,7 @@ Singleton {
         }
     }
 
-    // Apply wallpaper seamlessly with swaybg and update hyprland.conf exec-once line
+    // Apply wallpaper seamlessly with swaybg, update hyprland.conf, and sync greeter cache
     Process {
         id: applyProc
         command: [
@@ -78,6 +83,11 @@ Singleton {
             "if [ -w \"$conf\" ]; then " +
             "  pretty_wp=$(printf '%s' \"$wp\" | sed \"s|^$HOME|~|\"); " +
             "  sed -i \"s|^exec-once[[:space:]]*=.*swaybg.*|exec-once = swaybg -m fill -i $pretty_wp|\" \"$conf\"; " +
+            "fi; " +
+            "if [ -d /var/cache/quickbar-greeter ] && [ -w /var/cache/quickbar-greeter ]; then " +
+            "  cp -f \"$wp\" /var/cache/quickbar-greeter/.wallpaper.tmp && " +
+            "  chmod 644 /var/cache/quickbar-greeter/.wallpaper.tmp && " +
+            "  mv -f /var/cache/quickbar-greeter/.wallpaper.tmp /var/cache/quickbar-greeter/wallpaper; " +
             "fi",
             "sh", root.targetWallpaperPath, root.hyprlandConfPath
         ]
@@ -121,24 +131,17 @@ Singleton {
     }
 
     function open() {
-        ConnectivityService.close();
-        MenuService.close();
-        LauncherService.close();
-        NotificationService.close();
-        root.refresh();
-        isOpen = true;
+        LauncherService.open("wallpapers");
     }
 
     function close() {
-        isOpen = false;
+        if (LauncherService.isOpen && LauncherService.activeMode === "wallpapers") {
+            LauncherService.close();
+        }
     }
 
     function toggle() {
-        if (isOpen) {
-            close();
-        } else {
-            open();
-        }
+        LauncherService.toggle("wallpapers");
     }
 
     Component.onCompleted: {

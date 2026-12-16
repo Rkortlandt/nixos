@@ -133,18 +133,63 @@ Item {
     // =========================================================================
     // 2. EXPANDED MODE (Full Details Card with 2x Album Art & Cava Progress)
     // =========================================================================
-    MediaPlayer {
-        id: expandedContainer
+    Item {
+        id: expandedWrapper
         anchors.fill: parent
-        anchors.margins: 12
-        artSize: 96
-        artBorderWidth: 3
-        totalBars: 28
         opacity: root.isExpanded ? 1.0 : 0.0
         visible: opacity > 0.01
 
         Behavior on opacity {
             NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+
+        MediaPlayer {
+            id: expandedContainer
+            anchors.fill: parent
+            anchors.margins: 12
+            artSize: 96
+            artBorderWidth: 3
+            totalBars: 22
+        }
+
+        // Small white bar at the bottom to expand into the main menu
+        Item {
+            id: menuHandleArea
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            width: 120
+            height: 16
+            z: 20
+
+            Rectangle {
+                id: menuHandleBar
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 5
+                width: menuHandleMouse.containsMouse ? 56 : 44
+                height: 3.5
+                radius: height / 2
+                color: "#ffffff"
+                opacity: menuHandleMouse.containsMouse ? 0.95 : 0.55
+
+                Behavior on width {
+                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                }
+                Behavior on opacity {
+                    NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                }
+            }
+
+            MouseArea {
+                id: menuHandleMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: mouse => {
+                    mouse.accepted = true;
+                    MenuService.open();
+                }
+            }
         }
     }
 }

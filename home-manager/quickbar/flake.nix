@@ -54,6 +54,41 @@
       fast-cava = fastCava;
       quickbar-helper = quickbarHelper;
 
+      quickbar-greeter = systemPackages.stdenv.mkDerivation {
+        name = "quickbar-greeter";
+        src = ./.;
+
+        nativeBuildInputs = [
+          systemPackages.qt6.wrapQtAppsHook
+        ];
+
+        buildInputs = [
+          qsPackage
+          systemPackages.qt6.qtsvg
+          systemPackages.qt6.qtimageformats
+        ];
+
+        installPhase = ''
+          mkdir -p $out/bin $out/share/quickbar-greeter/core $out/share/quickbar-greeter/assets/icons
+          cp greeter/greeter.qml $out/share/quickbar-greeter/shell.qml
+          cp core/Theme.qml core/FaceIdIndicator.qml $out/share/quickbar-greeter/core/
+          cat > $out/share/quickbar-greeter/core/qmldir <<'QMLDIR'
+          singleton Theme 1.0 Theme.qml
+          FaceIdIndicator 1.0 FaceIdIndicator.qml
+          QMLDIR
+          cp assets/icons/Locked.svg assets/icons/Reboot.svg assets/icons/Shutdown.svg $out/share/quickbar-greeter/assets/icons/
+          if [ -f assets/Wallpaper.jpg ]; then
+            cp assets/Wallpaper.jpg $out/share/quickbar-greeter/assets/Wallpaper.jpg
+          fi
+
+          cat > $out/bin/quickbar-greeter <<EOF
+          #!/bin/sh
+          exec ${qsPackage}/bin/quickshell -p $out/share/quickbar-greeter
+          EOF
+          chmod +x $out/bin/quickbar-greeter
+        '';
+      };
+
       default = systemPackages.stdenv.mkDerivation {
         name = "my-quickshell-bar";
         src = ./.;

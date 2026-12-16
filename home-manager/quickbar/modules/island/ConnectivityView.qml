@@ -27,26 +27,11 @@ FocusScope {
         spacing: 10
 
         // =====================================================================
-        // HEADER ROW: BACK, TABS & CLOSE BUTTON
+        // HEADER ROW: TABS
         // =====================================================================
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-
-            // Square Back Button to Main Menu
-            IconButton {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                customRadius: 6
-                buttonStyle: Button.Style.Normal
-                backgroundColor: Theme.cardBg
-                hoverColor: Theme.cardHoverBg
-                iconSize: 18
-                source: Quickshell.shellDir + "/assets/icons/Back.svg"
-                onClicked: {
-                    MenuService.open();
-                }
-            }
 
             // Tab Switcher Container with sliding pill indicator
             Rectangle {
@@ -169,30 +154,37 @@ FocusScope {
                     }
                 }
             }
-
-            // Square Close Button
-            IconButton {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                customRadius: 6
-                buttonStyle: Button.Style.Normal
-                backgroundColor: Theme.cardBg
-                hoverColor: Theme.cardHoverBg
-                iconSize: 22
-                source: Quickshell.shellDir + "/assets/icons/Close.svg"
-                onClicked: ConnectivityService.close()
-            }
         }
 
         // =====================================================================
-        // CONTENT AREA (LEFT CONTROLS + WI-FI / BLUETOOTH LIST + RIGHT MARGIN)
+        // CONTENT AREA (WI-FI / BLUETOOTH LIST + RIGHT CONTROLS)
         // =====================================================================
         RowLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 8
 
-            // Left Margin Controls (aligned vertically under Back button)
+            // Main Content
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+
+                Loader {
+                    id: tabContentLoader
+                    anchors.fill: parent
+                    source: ConnectivityService.activeTab === "wifi" ? "WifiView.qml" : "BluetoothView.qml"
+                }
+            }
+
+            // Vertical separator between list and right controls
+            Rectangle {
+                Layout.fillHeight: true
+                Layout.preferredWidth: 1
+                color: Theme.cardBorder
+            }
+
+            // Right Margin Controls (Power Toggle & Scan)
             ColumnLayout {
                 Layout.preferredWidth: 32
                 Layout.fillHeight: true
@@ -268,25 +260,6 @@ FocusScope {
                 Item {
                     Layout.fillHeight: true
                 }
-            }
-
-            // Main Content (aligned with tab switcher)
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-
-                Loader {
-                    id: tabContentLoader
-                    anchors.fill: parent
-                    source: ConnectivityService.activeTab === "wifi" ? "WifiView.qml" : "BluetoothView.qml"
-                }
-            }
-
-            // Right Margin Spacer (aligned under Close button)
-            Item {
-                Layout.preferredWidth: 32
-                Layout.fillHeight: true
             }
         }
     }

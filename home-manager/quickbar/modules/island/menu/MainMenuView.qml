@@ -29,7 +29,8 @@ FocusScope {
     ColumnLayout {
         id: mainCol
         anchors.fill: parent
-        anchors.margins: 18
+        anchors.margins: 16
+        anchors.topMargin: 12
         spacing: 12
 
         // =============================================================
@@ -121,8 +122,6 @@ FocusScope {
                 Layout.preferredHeight: 52
                 radius: 14
                 color: wifiCardMouse.containsMouse ? "#1a1a1a" : "transparent"
-                border.color: Theme.cardBorder
-                border.width: 1
 
                 MouseArea {
                     id: wifiCardMouse
@@ -143,7 +142,6 @@ FocusScope {
                         Layout.preferredHeight: 40
                         radius: 20
                         color: ConnectivityService.wifiEnabled ? Theme.primaryBg : (wifiCircleMouse.containsMouse ? "#222222" : "transparent")
-                        border.color: ConnectivityService.wifiEnabled ? Theme.primaryBorder : Theme.cardBorder
 
                         MouseArea {
                             id: wifiCircleMouse
@@ -197,8 +195,6 @@ FocusScope {
                 Layout.preferredHeight: 52
                 radius: 14
                 color: btCardMouse.containsMouse ? "#1a1a1a" : "transparent"
-                border.color: Theme.cardBorder
-                border.width: 1
 
                 MouseArea {
                     id: btCardMouse
@@ -219,7 +215,6 @@ FocusScope {
                         Layout.preferredHeight: 40
                         radius: 20
                         color: ConnectivityService.btPowered ? Theme.primaryBg : (btCircleMouse.containsMouse ? "#222222" : "transparent")
-                        border.color: ConnectivityService.btPowered ? Theme.primaryBorder : Theme.cardBorder
 
                         MouseArea {
                             id: btCircleMouse
@@ -267,14 +262,12 @@ FocusScope {
                 }
             }
 
-            // --- CAFE MODE BUTTON (Half Width) ---
+            // --- CAFE MODE BUTTON (Square) ---
             Rectangle {
-                Layout.preferredWidth: 64
+                Layout.preferredWidth: 52
                 Layout.preferredHeight: 52
                 radius: 14
                 color: MenuService.cafeMode ? Theme.accentBg : (cafeMouse.containsMouse ? "#1a1a1a" : "transparent")
-                border.color: MenuService.cafeMode ? Theme.accentBorder : Theme.cardBorder
-                border.width: 1
 
                 MouseArea {
                     id: cafeMouse
@@ -291,14 +284,12 @@ FocusScope {
                 }
             }
 
-            // --- KEYBOARD BACKLIGHT BUTTON (Half Width) ---
+            // --- KEYBOARD BACKLIGHT BUTTON (Square) ---
             Rectangle {
-                Layout.preferredWidth: 64
+                Layout.preferredWidth: 52
                 Layout.preferredHeight: 52
                 radius: 14
                 color: BacklightService.kbdBrightness > 0 ? Theme.primaryBg : (kbdMouse.containsMouse ? "#1a1a1a" : "transparent")
-                border.color: BacklightService.kbdBrightness > 0 ? Theme.primaryBorder : Theme.cardBorder
-                border.width: 1
 
                 MouseArea {
                     id: kbdMouse
@@ -321,10 +312,12 @@ FocusScope {
         // =============================================================
         MediaPlayer {
             Layout.fillWidth: true
-            Layout.preferredHeight: 96
-            artSize: 86
-            artBorderWidth: 2
-            totalBars: 30
+            Layout.leftMargin: -4
+            Layout.rightMargin: -4
+            Layout.preferredHeight: 100
+            artSize: 96
+            artBorderWidth: 3
+            totalBars: 22
         }
 
         // =============================================================
@@ -364,105 +357,6 @@ FocusScope {
         }
         */
 
-        // =============================================================
-        // 5. ACTIONS (Launcher & Notifications on Left, Lock & Power on Right)
-        // =============================================================
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 44
-            spacing: 8
-
-            // App Launcher
-            IconButton {
-                implicitWidth: 44
-                implicitHeight: 44
-                customRadius: 14
-                buttonStyle: Button.Style.Normal
-                backgroundColor: "transparent"
-                hoverColor: "#1a1a1a"
-                bordered: true
-                borderColor: Theme.cardBorder
-                iconSize: 18
-                source: Quickshell.shellDir + "/assets/icons/App-Menu.svg"
-                onClicked: {
-                    LauncherService.open();
-                }
-            }
-
-            // Notifications
-            IconButton {
-                implicitWidth: 44
-                implicitHeight: 44
-                customRadius: 14
-                buttonStyle: Button.Style.Normal
-                backgroundColor: "transparent"
-                hoverColor: "#1a1a1a"
-                bordered: true
-                borderColor: Theme.cardBorder
-                iconSize: 18
-                source: Quickshell.shellDir + "/assets/icons/Notification.svg"
-                onClicked: {
-                    NotificationService.open();
-                }
-            }
-
-            // Wallpaper Switcher
-            IconButton {
-                implicitWidth: 44
-                implicitHeight: 44
-                customRadius: 14
-                buttonStyle: Button.Style.Normal
-                backgroundColor: "transparent"
-                hoverColor: "#1a1a1a"
-                bordered: true
-                borderColor: Theme.cardBorder
-                iconSize: 18
-                source: Quickshell.shellDir + "/assets/icons/Wallpaper.svg"
-                onClicked: {
-                    WallpaperService.open();
-                }
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            // Lock Screen
-            IconButton {
-                implicitWidth: 44
-                implicitHeight: 44
-                customRadius: 14
-                buttonStyle: Button.Style.Normal
-                backgroundColor: "transparent"
-                hoverColor: "#1a1a1a"
-                bordered: true
-                borderColor: Theme.cardBorder
-                iconSize: 18
-                source: Quickshell.shellDir + "/assets/icons/Locked.svg"
-                onClicked: {
-                    MenuService.close();
-                    lockProc.running = true;
-                }
-            }
-
-            // Power / Session
-            IconButton {
-                implicitWidth: 44
-                implicitHeight: 44
-                customRadius: 14
-                buttonStyle: Button.Style.Normal
-                backgroundColor: "transparent"
-                hoverColor: "#3a1818"
-                bordered: true
-                borderColor: Theme.cardBorder
-                iconSize: 18
-                source: Quickshell.shellDir + "/assets/icons/Shutdown.svg"
-                onClicked: {
-                    MenuService.close();
-                    powerProc.running = true;
-                }
-            }
-        }
     }
 
     Process {

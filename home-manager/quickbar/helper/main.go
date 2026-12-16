@@ -7,7 +7,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: quickbar-helper <backlight|stats|accent> [args...]")
+		fmt.Fprintln(os.Stderr, "usage: quickbar-helper <backlight|stats|accent|pam> [args...]")
 		os.Exit(1)
 	}
 
@@ -16,6 +16,8 @@ func main() {
 		runBacklight()
 	case "stats":
 		runStats()
+	case "pam":
+		runPam()
 	case "accent":
 		art := ""
 		fallback := "#0ea16f"

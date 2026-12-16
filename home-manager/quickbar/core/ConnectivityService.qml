@@ -46,6 +46,10 @@ Singleton {
     property bool wifiScanning: false
     property string wifiActiveSsid: ""
     property int wifiActiveSignal: 0
+    property string wifiActiveIp: ""
+    property string wifiActiveFreq: ""
+    property string wifiActiveRate: ""
+    property string wifiActiveSecurity: ""
     property var wifiList: []
     property var knownWifiList: []
     property string connectingSsid: ""
@@ -64,16 +68,41 @@ Singleton {
         }
     }
 
+    // Active Wi-Fi Details (IPv4 address)
+    Process {
+        id: wifiDetailsProc
+        command: [
+            "sh", "-c",
+            "dev=$(nmcli -t -f DEVICE,TYPE,STATE dev 2>/dev/null | awk -F: '$2==\"wifi\" && $3==\"connected\" {print $1; exit}'); " +
+            "if [ -n \"$dev\" ]; then nmcli -g IP4.ADDRESS dev show \"$dev\" 2>/dev/null | head -n1; fi"
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let raw = this.text.trim();
+                if (!raw) {
+                    root.wifiActiveIp = "";
+                    return;
+                }
+                let first = raw.split("|")[0].trim();
+                let slash = first.indexOf("/");
+                root.wifiActiveIp = slash > 0 ? first.slice(0, slash) : first;
+            }
+        }
+    }
+
     // Wi-Fi Access Points Poller
     Process {
         id: wifiListProc
-        command: ["sh", "-c", "nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list --rescan no 2>/dev/null"]
+        command: ["sh", "-c", "nmcli -t -f IN-USE,SIGNAL,SECURITY,FREQ,RATE,SSID dev wifi list --rescan no 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let lines = this.text.trim().split("\n");
                 let apMap = {};
                 let activeSsid = "";
                 let activeSig = 0;
+                let activeFreq = "";
+                let activeRate = "";
+                let activeSecurity = "";
 
                 for (let i = 0; i < lines.length; i++) {
                     let raw = lines[i].trim();
@@ -81,13 +110,30 @@ Singleton {
                     let inUse = raw.startsWith("*");
                     let text = raw.startsWith("*:") ? raw.slice(2) : (raw.startsWith(":") ? raw.slice(1) : (raw.startsWith(" :") ? raw.slice(2) : raw));
                     let parts = text.split(":");
-                    if (parts.length < 3) continue;
+                    if (parts.length < 5) continue;
 
                     let signal = parseInt(parts[0]) || 0;
                     let security = (parts[1] || "").replace(/\\:/g, ":").trim();
-                    let ssid = parts.slice(2).join(":").replace(/\\:/g, ":").trim();
+                    let freqRaw = (parts[2] || "").trim();
+                    let rateRaw = (parts[3] || "").trim();
+                    let ssid = parts.slice(4).join(":").replace(/\\:/g, ":").trim();
 
                     if (!ssid || ssid === "--") continue;
+
+                    let freqMhz = parseInt(freqRaw) || 0;
+                    let band = "";
+                    if (freqMhz >= 5900) {
+                        band = "6 GHz";
+                    } else if (freqMhz >= 4900) {
+                        band = "5 GHz";
+                    } else if (freqMhz >= 2400) {
+                        band = "2.4 GHz";
+                    } else if (freqRaw && freqRaw !== "--") {
+                        band = freqRaw;
+                    }
+
+                    let rate = (rateRaw && rateRaw !== "--") ? rateRaw : "";
+                    let cleanSec = (security && security !== "--" && security.toLowerCase() !== "(none)") ? security : "Open";
 
                     let requiresPassword = security.length > 0
                         && security !== "--"
@@ -97,13 +143,18 @@ Singleton {
                     if (inUse) {
                         activeSsid = ssid;
                         activeSig = signal;
+                        activeFreq = band;
+                        activeRate = rate;
+                        activeSecurity = cleanSec;
                     }
 
                     if (!apMap[ssid] || signal > apMap[ssid].signal || inUse) {
                         apMap[ssid] = {
                             ssid: ssid,
                             signal: signal,
-                            security: security,
+                            security: cleanSec,
+                            band: band,
+                            rate: rate,
                             inUse: inUse,
                             requiresPassword: requiresPassword
                         };
@@ -112,6 +163,9 @@ Singleton {
 
                 root.wifiActiveSsid = activeSsid;
                 root.wifiActiveSignal = activeSig;
+                root.wifiActiveFreq = activeFreq;
+                root.wifiActiveRate = activeRate;
+                root.wifiActiveSecurity = activeSecurity;
 
                 let apArray = Object.values(apMap);
                 apArray.sort((a, b) => {
@@ -166,6 +220,7 @@ Singleton {
         if (!wifiListProc.running) wifiListProc.running = true;
         if (!wifiKnownProc.running) wifiKnownProc.running = true;
         if (!wifiPowerProc.running) wifiPowerProc.running = true;
+        if (!wifiDetailsProc.running) wifiDetailsProc.running = true;
     }
 
     // Wi-Fi Action Execution Process

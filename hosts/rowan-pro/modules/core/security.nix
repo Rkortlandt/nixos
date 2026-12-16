@@ -14,6 +14,47 @@
   environment.systemPackages = with pkgs; [
     kdePackages.kwallet
     kdePackages.kwalletmanager # Optional graphical utility to manage it
+    bitwarden-desktop # System-wide so polkitd loads com.bitwarden.Bitwarden.policy
+  ];
+
+  # IR emitter & Howdy facial authentication (ASUS IR camera at /dev/video2)
+  services.linux-enable-ir-emitter = {
+    enable = true;
+    device = "video2";
+  };
+
+  services.howdy = {
+    enable = true;
+    control = "sufficient";
+    settings = {
+      core = {
+        detection_notice = true;
+        timeout_notice = true;
+        abort_if_ssh = true;
+        abort_if_lid_closed = true;
+      };
+      video = {
+        device_path = "/dev/v4l/by-path/pci-0000:65:00.4-usb-0:1:1.2-video-index0";
+        dark_threshold = 60;
+        timeout = 4;
+      };
+    };
+  };
+
+  # Keep initial login password-based so pam_kwallet unlocks kdewallet cleanly
+  security.pam.services = {
+    login.howdy.enable = false;
+    greetd.howdy.enable = false;
+    sudo.howdy.enable = true;
+    polkit-1.howdy.enable = true;
+    quicklock = {
+      howdy.enable = true;
+    };
+  };
+
+  # World-readable cache dir so WallpaperService can sync active wallpaper to greetd greeter
+  systemd.tmpfiles.rules = [
+    "d /var/cache/quickbar-greeter 0755 ss-pro users -"
   ];
 
   # TPM

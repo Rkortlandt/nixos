@@ -115,29 +115,15 @@ FocusScope {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
+        anchors.topMargin: 12
         spacing: 12
 
         // =====================================================================
-        // 1. HEADER ROW: BACK BUTTON, SEARCH INPUT, RANDOM & CLOSE BUTTON
+        // 1. HEADER ROW: SEARCH INPUT & RANDOM BUTTON
         // =====================================================================
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-
-            // Back button to Main Menu
-            IconButton {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                customRadius: 6
-                buttonStyle: Button.Style.Normal
-                backgroundColor: Theme.cardBg
-                hoverColor: Theme.cardHoverBg
-                iconSize: 18
-                source: Quickshell.shellDir + "/assets/icons/Back.svg"
-                onClicked: {
-                    MenuService.open();
-                }
-            }
 
             // Search Bar Container
             Rectangle {
@@ -284,21 +270,6 @@ FocusScope {
                 paddingHorizontal: 10
                 onClicked: {
                     WallpaperService.setRandom();
-                }
-            }
-
-            // Square Close Button
-            IconButton {
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                customRadius: 6
-                buttonStyle: Button.Style.Normal
-                backgroundColor: Theme.cardBg
-                hoverColor: Theme.cardHoverBg
-                iconSize: 22
-                source: Quickshell.shellDir + "/assets/icons/Close.svg"
-                onClicked: {
-                    WallpaperService.close();
                 }
             }
         }

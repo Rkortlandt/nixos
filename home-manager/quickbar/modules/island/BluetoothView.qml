@@ -72,16 +72,24 @@ Item {
     }
 
     // --- Enabled State ---
-    ColumnLayout {
+    Item {
         anchors.fill: parent
-        spacing: 8
         visible: ConnectivityService.btPowered
+
+        // Full-height vertical timeline baseline along the left edge
+        Rectangle {
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 1
+            color: "#2a2a2a"
+            visible: btCol.pairedList.length > 0 || btCol.availableList.length > 0
+        }
 
         // Devices Scroll Area
         Flickable {
             id: btFlickable
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            anchors.fill: parent
             clip: true
             contentWidth: width
             contentHeight: btCol.implicitHeight
@@ -108,7 +116,7 @@ Item {
             ColumnLayout {
                 id: btCol
                 width: parent.width
-                spacing: 8
+                spacing: 0
 
                 function isRealName(dev) {
                     if (!dev)
@@ -182,109 +190,139 @@ Item {
                 // --- PAIRED DEVICES SECTION ---
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: 0
                     visible: btCol.pairedList.length > 0
 
-                    Text {
-                        text: "PAIRED DEVICES"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: "#888888"
-                        horizontalAlignment: Text.AlignLeft
-                        Layout.leftMargin: 4
+                    // Section Title Row (18px = 2 x 9px tick intervals)
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 18
+
+                        Rectangle { anchors.left: parent.left; y: 0; width: 5; height: 1; color: "#333333" }
+                        Rectangle { anchors.left: parent.left; y: 9; width: 7; height: 1; color: "#444444" }
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 18
+                            y: 9 - Math.round(implicitHeight / 2)
+                            text: "PAIRED DEVICES"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            color: "#888888"
+                        }
                     }
 
                     Repeater {
                         model: btCol.pairedList
 
-                        Rectangle {
+                        Item {
                             id: pairedDelegate
                             Layout.fillWidth: true
                             Layout.preferredHeight: 36
-                            radius: 8
-                            color: dev.connected ? Theme.primaryBg : (devMouse.containsMouse ? Theme.itemHoverBg : Theme.itemBg)
-                            border.color: dev.connected ? Theme.primaryBorder : "transparent"
-                            border.width: dev.connected ? 1 : 0
 
                             readonly property var dev: modelData
                             readonly property bool isDevConnecting: ConnectivityService.btConnectingAddr === dev.address
 
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: 150
-                                }
+                            // Minor ticks at 0, 9, 27
+                            Rectangle { anchors.left: parent.left; y: 0; width: 5; height: 1; color: "#333333" }
+                            Rectangle { anchors.left: parent.left; y: 9; width: 5; height: 1; color: "#333333" }
+                            Rectangle { anchors.left: parent.left; y: 27; width: 5; height: 1; color: "#333333" }
+
+                            // Major tick centered at y = 18
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: dev.connected ? 13 : 10
+                                height: dev.connected ? 2 : 1.5
+                                radius: 0.75
+                                color: dev.connected ? "#ffffff" : (devMouse.containsMouse ? "#999999" : "#555555")
+
+                                Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 120 } }
                             }
 
-                            MouseArea {
-                                id: devMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (dev.connected) {
-                                        ConnectivityService.disconnectBt(dev.address);
-                                    } else {
-                                        ConnectivityService.connectBt(dev.address);
+                            Item {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 18
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: 32
+
+                                MouseArea {
+                                    id: devMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (dev.connected) {
+                                            ConnectivityService.disconnectBt(dev.address);
+                                        } else {
+                                            ConnectivityService.connectBt(dev.address);
+                                        }
                                     }
                                 }
-                            }
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 5
-                                spacing: 10
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 4
+                                    anchors.rightMargin: 2
+                                    spacing: 10
 
-                                IconImage {
-                                    implicitSize: 18
-                                    source: dev.connected ? (Quickshell.shellDir + "/assets/icons/Bluetooth-Connected.svg") : (Quickshell.shellDir + "/assets/icons/Bluetooth.svg")
-                                    Layout.alignment: Qt.AlignVCenter
-                                }
+                                    IconImage {
+                                        implicitSize: 18
+                                        source: dev.connected ? (Quickshell.shellDir + "/assets/icons/Bluetooth-Connected.svg") : (Quickshell.shellDir + "/assets/icons/Bluetooth.svg")
+                                        opacity: (dev.connected || devMouse.containsMouse) ? 1.0 : 0.72
+                                        Layout.alignment: Qt.AlignVCenter
+                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                    }
 
-                                Text {
-                                    text: btCol.getDeviceLabel(dev)
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: Theme.fontSize
-                                    font.bold: dev.connected
-                                    color: Theme.normalText
-                                    elide: Text.ElideRight
-                                    horizontalAlignment: Text.AlignLeft
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                }
+                                    Text {
+                                        text: btCol.getDeviceLabel(dev)
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: Theme.fontSize
+                                        font.bold: dev.connected
+                                        color: Theme.normalText
+                                        opacity: dev.connected ? 1.0 : (devMouse.containsMouse ? 0.92 : 0.68)
+                                        elide: Text.ElideRight
+                                        horizontalAlignment: Text.AlignLeft
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
+                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                    }
 
-                                Text {
-                                    text: root.getDeviceBatteryText(dev)
-                                    font.family: Theme.fontFamily
-                                    font.features: { "tnum": 1 }
-                                    font.pixelSize: 11
-                                    color: "#aaaaaa"
-                                    visible: text.length > 0
-                                    Layout.alignment: Qt.AlignVCenter
-                                }
+                                    Text {
+                                        text: root.getDeviceBatteryText(dev)
+                                        font.family: Theme.fontFamily
+                                        font.features: { "tnum": 1 }
+                                        font.pixelSize: 11
+                                        color: "#aaaaaa"
+                                        visible: text.length > 0
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
 
-                                Text {
-                                    text: "Connecting..."
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 11
-                                    color: Theme.accentText
-                                    visible: pairedDelegate.isDevConnecting
-                                    Layout.alignment: Qt.AlignVCenter
-                                }
+                                    Text {
+                                        text: "Connecting..."
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 11
+                                        color: Theme.accentText
+                                        visible: pairedDelegate.isDevConnecting
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
 
-                                // Forget/Unpair Button (inside row)
-                                IconButton {
-                                    Layout.preferredWidth: 26
-                                    Layout.preferredHeight: 26
-                                    Layout.alignment: Qt.AlignVCenter
-                                    customRadius: 6
-                                    buttonStyle: Button.Style.Normal
-                                    backgroundColor: "transparent"
-                                    hoverColor: Theme.cardHoverBg
-                                    iconSize: 16
-                                    source: Quickshell.shellDir + "/assets/icons/Close.svg"
-                                    onClicked: ConnectivityService.unpairBt(dev.address)
+                                    // Forget/Unpair Button (inside row)
+                                    IconButton {
+                                        Layout.preferredWidth: 26
+                                        Layout.preferredHeight: 26
+                                        Layout.alignment: Qt.AlignVCenter
+                                        customRadius: 6
+                                        buttonStyle: Button.Style.Normal
+                                        backgroundColor: "transparent"
+                                        hoverColor: Theme.cardHoverBg
+                                        iconSize: 16
+                                        source: Quickshell.shellDir + "/assets/icons/Trash.svg"
+                                        onClicked: ConnectivityService.unpairBt(dev.address)
+                                    }
                                 }
                             }
                         }
@@ -294,18 +332,29 @@ Item {
                 // --- AVAILABLE DEVICES SECTION ---
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 4
+                    spacing: 0
                     visible: btCol.availableList.length > 0
 
-                    Text {
-                        text: "AVAILABLE DEVICES"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: 10
-                        font.bold: true
-                        color: "#888888"
-                        horizontalAlignment: Text.AlignLeft
-                        Layout.leftMargin: 4
-                        Layout.topMargin: 4
+                    // Section Title Row (27px when preceded by Paired Devices, else 18px)
+                    Item {
+                        Layout.fillWidth: true
+                        readonly property bool hasPrevSection: btCol.pairedList.length > 0
+                        Layout.preferredHeight: hasPrevSection ? 27 : 18
+
+                        Rectangle { anchors.left: parent.left; y: 0; width: 5; height: 1; color: "#333333" }
+                        Rectangle { anchors.left: parent.left; y: 9; width: parent.hasPrevSection ? 5 : 7; height: 1; color: parent.hasPrevSection ? "#333333" : "#444444" }
+                        Rectangle { anchors.left: parent.left; y: 18; width: 7; height: 1; color: "#444444"; visible: parent.hasPrevSection }
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 18
+                            y: (parent.hasPrevSection ? 18 : 9) - Math.round(implicitHeight / 2)
+                            text: "AVAILABLE DEVICES"
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            font.bold: true
+                            color: "#888888"
+                        }
                     }
 
                     Repeater {
@@ -319,16 +368,29 @@ Item {
                             readonly property var dev: modelData
                             readonly property bool isPairing: ConnectivityService.btPairingAddr === dev.address
 
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 8
-                                color: availMouse.containsMouse ? Theme.itemHoverBg : Theme.itemBg
+                            // Minor ticks at 0, 9, 27
+                            Rectangle { anchors.left: parent.left; y: 0; width: 5; height: 1; color: "#333333" }
+                            Rectangle { anchors.left: parent.left; y: 9; width: 5; height: 1; color: "#333333" }
+                            Rectangle { anchors.left: parent.left; y: 27; width: 5; height: 1; color: "#333333" }
 
-                                Behavior on color {
-                                    ColorAnimation {
-                                        duration: 150
-                                    }
-                                }
+                            // Major tick centered at y = 18
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 10
+                                height: 1.5
+                                radius: 0.75
+                                color: availMouse.containsMouse ? "#999999" : "#555555"
+
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
+
+                            Item {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 18
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: 32
 
                                 MouseArea {
                                     id: availMouse
@@ -340,14 +402,16 @@ Item {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
+                                    anchors.leftMargin: 4
+                                    anchors.rightMargin: 6
                                     spacing: 10
 
                                     IconImage {
                                         implicitSize: 12
                                         source: Quickshell.shellDir + "/assets/icons/Bluetooth.svg"
+                                        opacity: availMouse.containsMouse ? 1.0 : 0.72
                                         Layout.alignment: Qt.AlignVCenter
+                                        Behavior on opacity { NumberAnimation { duration: 120 } }
                                     }
 
                                     Text {
@@ -355,10 +419,12 @@ Item {
                                         font.family: Theme.fontFamily
                                         font.pixelSize: Theme.fontSize
                                         color: Theme.normalText
+                                        opacity: availMouse.containsMouse ? 0.95 : 0.68
                                         elide: Text.ElideRight
                                         horizontalAlignment: Text.AlignLeft
                                         Layout.fillWidth: true
                                         Layout.alignment: Qt.AlignVCenter
+                                        Behavior on opacity { NumberAnimation { duration: 120 } }
                                     }
 
                                     Text {
