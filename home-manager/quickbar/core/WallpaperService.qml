@@ -10,7 +10,7 @@ Singleton {
     property bool isOpen: false
     readonly property string homeDir: Quickshell.env("HOME") || "/home/ss-pro"
     readonly property string wallpaperDir: root.homeDir + "/nixos/home-manager/hyprland/hypr/Wallpapers"
-    readonly property string hyprlandConfPath: root.homeDir + "/nixos/home-manager/hyprland/hypr/hyprland.conf"
+    readonly property string hyprlandConfPath: root.homeDir + "/nixos/home-manager/hyprland/hypr/hyprland.lua"
 
     property var wallpapers: []
     property string currentWallpaper: ""
@@ -28,7 +28,7 @@ Singleton {
             "sh", "-c",
             "active=$(ps -eo args | awk '/[s]waybg/ {for(i=1;i<=NF;i++) if($i==\"-i\" && (i+1)<=NF) print $(i+1)}' | tail -n 1); " +
             "if [ -z \"$active\" ] && [ -f \"$2\" ]; then " +
-            "  active=$(awk '/exec-once[[:space:]]*=.*swaybg/ {for(i=1;i<=NF;i++) if($i==\"-i\" && (i+1)<=NF) print $(i+1)}' \"$2\" | tail -n 1); " +
+            "  active=$(sed -n 's/.*swaybg -m fill -i \\([^\"\\x27 )]*\\).*/\\1/p' \"$2\" | tail -n 1); " +
             "fi; " +
             "active=$(printf '%s' \"$active\" | sed \"s|^~|$HOME|\"); " +
             "printf 'ACTIVE:%s\\n' \"$active\"; " +
@@ -69,7 +69,7 @@ Singleton {
         }
     }
 
-    // Apply wallpaper seamlessly with swaybg, update hyprland.conf, and sync greeter cache
+    // Apply wallpaper seamlessly with swaybg, update hyprland.lua, and sync greeter cache
     Process {
         id: applyProc
         command: [
@@ -82,7 +82,7 @@ Singleton {
             "if [ -n \"$old_pids\" ]; then kill $old_pids 2>/dev/null || true; fi; " +
             "if [ -w \"$conf\" ]; then " +
             "  pretty_wp=$(printf '%s' \"$wp\" | sed \"s|^$HOME|~|\"); " +
-            "  sed -i \"s|^exec-once[[:space:]]*=.*swaybg.*|exec-once = swaybg -m fill -i $pretty_wp|\" \"$conf\"; " +
+            "  sed -i \"s|swaybg -m fill -i [^\\\"']*\\\"|swaybg -m fill -i $pretty_wp\\\"|\" \"$conf\"; " +
             "fi; " +
             "if [ -d /var/cache/quickbar-greeter ] && [ -w /var/cache/quickbar-greeter ]; then " +
             "  cp -f \"$wp\" /var/cache/quickbar-greeter/.wallpaper.tmp && " +

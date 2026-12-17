@@ -222,21 +222,10 @@
 
   wayland.windowManager.hyprland = {
     enable = true;
-    settings = {
-      env = [
-        "NIXOS_OZONE_WL,1" # for any ozone-based browser & electron apps to run on wayland
-        "MOZ_ENABLE_WAYLAND,1" # for firefox to run on wayland
-        "MOZ_WEBRENDER,1"
-        "QT_SCALE_FACTOR,1"
-        # misc
-        "_JAVA_AWT_WM_NONREPARENTING,1"
-        "QT_WAYLAND_DISABLE_WINDOWDECORATION,1"
-        "QT_QPA_PLATFORM,wayland"
-        "SDL_VIDEODRIVER,wayland"
-        "GDK_BACKEND,wayland"
-      ];
-    };
-    extraConfig = builtins.readFile ./hyprland/hypr/hyprland.conf;
+    package = null;
+    portalPackage = null;
+    configType = "lua";
+    extraConfig = builtins.readFile ./hyprland/hypr/hyprland.lua;
   };
 
   programs = {

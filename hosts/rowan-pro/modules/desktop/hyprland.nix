@@ -38,21 +38,34 @@
     '';
   };
 
-  greeterHyprConf = pkgs.writeText "greeter-hyprland.conf" ''
-    monitor=eDP-1,2880x1800@120,0x0,2
-    monitor=,preferred,auto,1
+  greeterHyprLua = pkgs.writeText "greeter-hyprland.lua" ''
+    hl.monitor({
+      output   = "eDP-1",
+      mode     = "2880x1800@120",
+      position = "0x0",
+      scale    = 2,
+    })
+    hl.monitor({
+      output   = "",
+      mode     = "preferred",
+      position = "auto",
+      scale    = 1,
+    })
 
-    misc {
-      disable_hyprland_logo = true
-      disable_splash_rendering = true
-      force_default_wallpaper = 0
-    }
+    hl.config({
+      misc = {
+        disable_hyprland_logo    = true,
+        disable_splash_rendering = true,
+        force_default_wallpaper  = 0,
+      },
+      animations = {
+        enabled = false,
+      },
+    })
 
-    animations {
-      enabled = false
-    }
-
-    exec-once = ${quickbarGreeter}/bin/quickbar-greeter > /tmp/greeter-quickshell.log 2>&1; ${config.programs.hyprland.package}/bin/hyprctl dispatch exit
+    hl.on("hyprland.start", function()
+      hl.exec_cmd("${quickbarGreeter}/bin/quickbar-greeter > /tmp/greeter-quickshell.log 2>&1; ${config.programs.hyprland.package}/bin/hyprctl dispatch 'hl.dsp.exit()'")
+    end)
   '';
 
   greeterSession = pkgs.writeShellScript "quickbar-greeter-session" ''
@@ -64,7 +77,7 @@
     export QT_QPA_PLATFORM=wayland
     mkdir -p "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
     chmod 700 "$HOME"
-    exec ${config.programs.hyprland.package}/bin/Hyprland --config ${greeterHyprConf} > /tmp/greeter-hyprland.log 2>&1
+    exec ${config.programs.hyprland.package}/bin/Hyprland --config ${greeterHyprLua} > /tmp/greeter-hyprland.log 2>&1
   '';
 in {
   imports = [
