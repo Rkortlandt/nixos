@@ -46,11 +46,17 @@
       package = config.boot.kernelPackages.nvidiaPackages.stable;
     };
 
+    # Colon-free udev symlinks for Aquamarine's AQ_DRM_DEVICES (which splits on ':')
+    services.udev.extraRules = ''
+      KERNEL=="card[0-9]*", SUBSYSTEM=="drm", ENV{ID_PATH}=="pci-0000:65:00.0", SYMLINK+="dri/amd-igpu"
+      KERNEL=="card[0-9]*", SUBSYSTEM=="drm", ENV{ID_PATH}=="pci-0000:64:00.0", SYMLINK+="dri/nvidia-dgpu"
+    '';
+
     # Keep Hyprland, Xwayland, and desktop apps (Vivaldi, Discord, etc.) on the AMD iGPU
     # by default so NVIDIA fine-grained runtime D3 can power the dGPU off when idle.
     # Use `nvidia-offload <cmd>` (or `nvidia-offload %command%` in Steam) to run on the dGPU.
     environment.sessionVariables = {
-      AQ_DRM_DEVICES = lib.mkDefault "/dev/dri/by-path/pci-0000:65:00.0-card:/dev/dri/by-path/pci-0000:64:00.0-card";
+      AQ_DRM_DEVICES = lib.mkDefault "/dev/dri/amd-igpu:/dev/dri/nvidia-dgpu";
       __GLX_VENDOR_LIBRARY_NAME = lib.mkDefault "mesa";
       __EGL_VENDOR_LIBRARY_FILENAMES = lib.mkDefault "/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json:/run/opengl-driver-32/share/glvnd/egl_vendor.d/50_mesa.json";
       VK_DRIVER_FILES = lib.mkDefault "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json:/run/opengl-driver-32/share/vulkan/icd.d/radeon_icd.i686.json";
