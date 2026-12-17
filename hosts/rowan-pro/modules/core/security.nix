@@ -5,6 +5,7 @@
   security.rtkit.enable = true;
   security.pam.services.login.enableKwallet = true;
   security.pam.services.greetd.enableKwallet = true;
+  security.pam.services.greetd.kwallet.forceRun = true;
 
   #Force Chromium/Chrome/Brave to look for KWallet instead of guessing
   environment.sessionVariables = {

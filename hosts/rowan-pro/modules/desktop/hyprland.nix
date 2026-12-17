@@ -52,7 +52,19 @@
       enabled = false
     }
 
-    exec-once = ${quickbarGreeter}/bin/quickbar-greeter; hyprctl dispatch exit
+    exec-once = ${quickbarGreeter}/bin/quickbar-greeter > /tmp/greeter-quickshell.log 2>&1; ${config.programs.hyprland.package}/bin/hyprctl dispatch exit
+  '';
+
+  greeterSession = pkgs.writeShellScript "quickbar-greeter-session" ''
+    export HOME=/tmp/greeter-home
+    export XDG_CACHE_HOME="$HOME/.cache"
+    export XDG_CONFIG_HOME="$HOME/.config"
+    export XDG_STATE_HOME="$HOME/.local/state"
+    export XDG_SESSION_TYPE=wayland
+    export QT_QPA_PLATFORM=wayland
+    mkdir -p "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
+    chmod 700 "$HOME"
+    exec ${config.programs.hyprland.package}/bin/Hyprland --config ${greeterHyprConf} > /tmp/greeter-hyprland.log 2>&1
   '';
 in {
   imports = [
@@ -69,13 +81,17 @@ in {
       };
     };
 
+    users.users.greeter = {
+      extraGroups = [ "video" "render" "input" ];
+    };
+
     services.greetd = {
       enable = true;
       restart = true;
       useTextGreeter = false;
       settings = {
         default_session = {
-          command = "${config.programs.hyprland.package}/bin/Hyprland --config ${greeterHyprConf}";
+          command = "${greeterSession}";
           user = "greeter";
         };
       };
