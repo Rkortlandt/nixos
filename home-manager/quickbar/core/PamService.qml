@@ -29,14 +29,22 @@ Singleton {
 
         onAuthenticationRequestStarted: {
             dismissTimer.stop();
+            passiveScanTimeoutTimer.stop();
             root.isTestMode = false;
             root.isInteractive = true;
             let f = polkitAgent.flow;
             root.title = (f && f.message && f.message.length > 0) ? f.message : "Authentication Required";
-            root.statusText = "Click lock to scan Face ID";
-            root.inputPrompt = "Password";
-            root.responseVisible = false;
-            root.state = "confirm";
+            if (f && f.isResponseRequired) {
+                root.inputPrompt = f.inputPrompt || "Password";
+                root.responseVisible = f.responseVisible;
+                root.statusText = f.supplementaryMessage || "Enter password";
+                root.state = "password";
+            } else {
+                root.inputPrompt = "Password";
+                root.responseVisible = false;
+                root.statusText = "Scanning face...";
+                root.state = "scanning";
+            }
             root.authStateUpdated(root.state);
         }
 
@@ -126,19 +134,23 @@ Singleton {
                     root.statusText = "Scanning face...";
                     root.state = "scanning";
                     root.authStateUpdated(root.state);
+                    passiveScanTimeoutTimer.restart();
                 } else if (ev === "SUCCESS") {
+                    passiveScanTimeoutTimer.stop();
                     root.statusText = "Unlocked";
                     root.state = "success";
                     root.authStateUpdated(root.state);
                     dismissTimer.interval = 1100;
                     dismissTimer.restart();
                 } else if (ev === "FAILED") {
+                    passiveScanTimeoutTimer.stop();
                     root.statusText = "Face not recognized";
                     root.state = "failed";
                     root.authStateUpdated(root.state);
                     dismissTimer.interval = 1500;
                     dismissTimer.restart();
                 } else if (ev === "IDLE") {
+                    passiveScanTimeoutTimer.stop();
                     if (root.state === "scanning") {
                         root.resetToIdle();
                     }
@@ -152,6 +164,17 @@ Singleton {
         interval: 1100
         repeat: false
         onTriggered: root.resetToIdle()
+    }
+
+    Timer {
+        id: passiveScanTimeoutTimer
+        interval: 12000
+        repeat: false
+        onTriggered: {
+            if (!root.isInteractive && !root.isTestMode && root.state === "scanning") {
+                root.resetToIdle();
+            }
+        }
     }
 
     Timer {
@@ -216,6 +239,7 @@ Singleton {
 
     function resetToIdle() {
         dismissTimer.stop();
+        passiveScanTimeoutTimer.stop();
         testScanTimer.stop();
         root.isInteractive = false;
         root.isTestMode = false;

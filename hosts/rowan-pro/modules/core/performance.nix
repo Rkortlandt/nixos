@@ -55,10 +55,12 @@
     # Keep Hyprland, Xwayland, and desktop apps (Vivaldi, Discord, etc.) on the AMD iGPU
     # by default so NVIDIA fine-grained runtime D3 can power the dGPU off when idle.
     # Use `nvidia-offload <cmd>` (or `nvidia-offload %command%` in Steam) to run on the dGPU.
+    # Note: Do NOT restrict __EGL_VENDOR_LIBRARY_FILENAMES to Mesa only here — HDMI-A-1 is
+    # wired to the NVIDIA dGPU, so Aquamarine needs 10_nvidia.json available to initialize
+    # its multi-GPU blitting renderer for external HDMI output.
     environment.sessionVariables = {
       AQ_DRM_DEVICES = lib.mkDefault "/dev/dri/amd-igpu:/dev/dri/nvidia-dgpu";
       __GLX_VENDOR_LIBRARY_NAME = lib.mkDefault "mesa";
-      __EGL_VENDOR_LIBRARY_FILENAMES = lib.mkDefault "/run/opengl-driver/share/glvnd/egl_vendor.d/50_mesa.json:/run/opengl-driver-32/share/glvnd/egl_vendor.d/50_mesa.json";
       VK_DRIVER_FILES = lib.mkDefault "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json:/run/opengl-driver-32/share/vulkan/icd.d/radeon_icd.i686.json";
       VK_ICD_FILENAMES = lib.mkDefault "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json:/run/opengl-driver-32/share/vulkan/icd.d/radeon_icd.i686.json";
     };
