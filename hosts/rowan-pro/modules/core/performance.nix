@@ -47,9 +47,12 @@
     };
 
     # Colon-free udev symlinks for Aquamarine's AQ_DRM_DEVICES (which splits on ':')
+    # and stable render node symlinks so apps always target the right GPU across reboots
     services.udev.extraRules = ''
       KERNEL=="card[0-9]*", SUBSYSTEM=="drm", ENV{ID_PATH}=="pci-0000:65:00.0", SYMLINK+="dri/amd-igpu"
       KERNEL=="card[0-9]*", SUBSYSTEM=="drm", ENV{ID_PATH}=="pci-0000:64:00.0", SYMLINK+="dri/nvidia-dgpu"
+      KERNEL=="renderD[0-9]*", SUBSYSTEM=="drm", ENV{ID_PATH}=="pci-0000:65:00.0", SYMLINK+="dri/amd-igpu-render"
+      KERNEL=="renderD[0-9]*", SUBSYSTEM=="drm", ENV{ID_PATH}=="pci-0000:64:00.0", SYMLINK+="dri/nvidia-dgpu-render"
     '';
 
     # Keep Hyprland, Xwayland, and desktop apps (Vivaldi, Discord, etc.) on the AMD iGPU

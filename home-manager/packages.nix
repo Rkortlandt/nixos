@@ -105,7 +105,7 @@
     (vivaldi.override {
       proprietaryCodecs = true;
       enableWidevine = true;
-      commandLineArgs = "--ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy --enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiVideoDecoder --render-node-override=/dev/dri/renderD129";
+      commandLineArgs = "--ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy --enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiVideoDecoder --render-node-override=/dev/dri/amd-igpu-render";
     })
 
     # etc
