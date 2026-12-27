@@ -1,25 +1,12 @@
+// modules/Clock.qml
 import QtQuick
+import ".."
+import "../core"
 
-Rectangle {
-    color: "transparent"
-    width: clockText.implicitWidth + 10
-    height: parent.height
+TextButton {
+    id: root
 
-    Text {
-        id: clockText
-        anchors.centerIn: parent
-        color: "white"
-        font.pixelSize: 14
-    }
-
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            // "%l:%M" equivalent in QML formatting
-            clockText.text = Qt.formatDateTime(new Date(), "h:mm")
-        }
-    }
+    text: Weather.isLoaded ? (Weather.temp + "° | " + Time.time) : Time.time
+    buttonStyle: Button.Style.Normal
+    onClicked: MenuService.toggle()
 }

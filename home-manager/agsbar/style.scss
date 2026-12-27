@@ -6,7 +6,7 @@ $secondary-bg-color: #172A7D;
 $primary-bg-color: #0F5880;
 
 * {
-  font-family: Impact;
+  font-family: "Inter", sans-serif;
   font-weight: bold;
 }
 
@@ -91,6 +91,11 @@ button:hover {
 
 
 .menu-btn {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.refresh-rate {
   padding-left: 6px;
   padding-right: 6px;
 }
@@ -333,3 +338,226 @@ scrollbar {
   color: white;
   font-size: 10px;
 }
+
+/* ========================================= */
+/* Settings Menu Popover & Quick Settings   */
+/* ========================================= */
+
+.settings-menu-btn {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.settings-menu {
+  padding: 14px;
+  background-color: black;
+  border-radius: 18px;
+}
+
+.settings-header {
+  padding-bottom: 2px;
+}
+
+.settings-date {
+  font-size: 14px;
+  font-weight: bold;
+  color: white;
+}
+
+.settings-subdate {
+  font-size: 11px;
+  color: #888888;
+}
+
+.settings-separator {
+  min-height: 1px;
+  background-color: rgba(255, 255, 255, 0.12);
+  margin: 2px 0;
+}
+
+.setting-title-divider {
+  min-height: 1px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border-radius: 1px;
+}
+
+.setting-card {
+  background-color: transparent;
+  border: none;
+  padding: 4px 2px;
+}
+
+.setting-card-title {
+  font-size: 11px;
+  font-weight: bold;
+  color: #888888;
+  letter-spacing: 0.5px;
+}
+
+.setting-card-badge {
+  font-size: 10px;
+  font-weight: bold;
+  color: #0EA16F;
+  background-color: rgba(14, 161, 111, 0.15);
+  border-radius: 8px;
+  padding: 2px 6px;
+}
+
+.setting-card-badge.saver {
+  color: #0EA16F;
+  background-color: rgba(14, 161, 111, 0.15);
+}
+
+.setting-card-badge.balanced {
+  color: #38A3D8;
+  background-color: rgba(15, 88, 128, 0.25);
+}
+
+.setting-card-badge.performance {
+  color: #FF7B72;
+  background-color: rgba(229, 83, 75, 0.2);
+}
+
+/* Squircle Segmented Pills */
+.squircle-pill-container {
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 3px;
+}
+
+.squircle-pill {
+  border-radius: 9px;
+  padding: 6px 12px;
+  background: transparent;
+  border: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: #aaaaaa;
+}
+
+.squircle-pill:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: white;
+  border: none;
+}
+
+.squircle-pill.active {
+  color: #ffffff;
+  font-weight: bold;
+  border: none;
+  background-color: #0F5880;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* Gradients for selected states */
+.squircle-pill.active.low,
+.squircle-pill.active.saver {
+  background: linear-gradient(135deg, #0EA16F, #14b8a6);
+}
+
+.squircle-pill.active.high,
+.squircle-pill.active.balanced {
+  background: linear-gradient(135deg, #0F5880, #38A3D8);
+}
+
+.squircle-pill.active.performance {
+  background: linear-gradient(135deg, #E5534B, #F97316);
+}
+
+/* Stepped Slider for Keyboard Backlight */
+scale.stepped-slider {
+  padding: 4px 0 10px 0;
+  background: transparent;
+}
+
+scale.stepped-slider trough {
+  min-height: 8px;
+  background-color: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  margin: 4px 0;
+}
+
+scale.stepped-slider highlight {
+  background: linear-gradient(90deg, #0F5880, #0EA16F);
+  border-radius: 4px;
+}
+
+scale.stepped-slider slider {
+  min-height: 18px;
+  min-width: 18px;
+  border-radius: 9px;
+  background-color: #ffffff;
+  border: 2px solid #0EA16F;
+  margin: -5px 0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+
+scale.stepped-slider slider:hover {
+  background-color: #f0f0f0;
+  border-color: #ffffff;
+}
+
+scale.stepped-slider mark {
+  margin-top: 4px;
+}
+
+scale.stepped-slider mark indicator {
+  min-height: 5px;
+  min-width: 2px;
+  background-color: rgba(255, 255, 255, 0.35);
+}
+
+scale.stepped-slider mark label {
+  font-size: 10px;
+  color: #aaaaaa;
+  font-weight: bold;
+  margin-top: 2px;
+}
+
+/* Stop Buttons Row */
+.squircle-stops-container {
+  background-color: rgba(0, 0, 0, 0.4);
+  border-radius: 12px;
+  padding: 3px;
+}
+
+.squircle-stop {
+  border-radius: 10px;
+  padding: 6px 0;
+  background: transparent;
+  border: none;
+  font-size: 11px;
+  color: #888888;
+}
+
+.squircle-stop:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: white;
+  border: none;
+}
+
+.squircle-stop.active {
+  background-color: #0EA16F;
+  color: white;
+  font-weight: bold;
+  border: none;
+}
+
+/* Battery Detailed Status in Settings Menu */
+.battery-status-card {
+  padding: 4px 2px;
+}
+
+.battery-text-grey {
+  font-size: 13px;
+  color: #888888;
+  font-weight: 500;
+}
+
+.battery-text-white {
+  font-size: 13px;
+  color: #ffffff;
+  font-weight: 500;
+}
+

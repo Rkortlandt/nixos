@@ -12,16 +12,7 @@
 
 #    grab.url = "path:/home/ss-rowan/Documents/grab";
 #    grab.inputs.nixpkgs.follows = "nixpkgs";
-
-    dms = {
-      url = "github:AvengeMedia/DankMaterialShell/stable";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-    dgop = {
-      url = "github:AvengeMedia/dgop";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-
+    nix-flatpak.url = "github:gmodena/nix-flatpak";
 
     zen-browser.url = "github:0xc000022070/zen-browser-flake"; 
 
@@ -51,6 +42,14 @@
     firefox-addons.url = "gitlab:rycee/nur-expressions?dir=pkgs/firefox-addons";
     firefox-addons.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Hyprland
+    hyprland.url = "github:hyprwm/Hyprland";
+
+    nix-matlab = {
+      url = "path:/home/ss-pro/nix-matlab";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # hardware.url = "github:nixos/nixos-hardware";
     # nix-colors.url = "github:misterio77/nix-colors";
   };
@@ -66,7 +65,7 @@
     grub2-themes,
     ags,
     zen-browser,
- #   grab,
+    nix-flatpak,
     ...
   } @ inputs: let
     inherit (self) outputs;
@@ -115,6 +114,14 @@ pkgs-legacy = import nixpkgs-legacy {
           ./hosts/rowan-server/configuration.nix
         ];
       };
+
+      rowan-proart = nixpkgs.lib.nixosSystem {
+        specialArgs = {inherit inputs outputs pkgs-legacy; };
+        modules = [
+          grub2-themes.nixosModules.default
+          ./hosts/rowan-pro/configuration.nix
+        ];
+      };
     };
 
     homeConfigurations = {
@@ -127,6 +134,16 @@ pkgs-legacy = import nixpkgs-legacy {
           ./home-manager/home.nix
         ];
       };
+      "ss-pro@rowan-proart" = home-manager.lib.homeManagerConfiguration {
+        pkgs = nixpkgs.legacyPackages.x86_64-linux;
+        extraSpecialArgs = {
+          inherit inputs outputs; 
+        };
+        modules = [
+          ./home-manager/home.nix
+        ];
+      };
+ 
     };
   };
 }

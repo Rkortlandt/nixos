@@ -1,37 +1,89 @@
+// modules/SystemInfo.qml
 import QtQuick
-import Quickshell.Io
+import Quickshell
+import Quickshell.Services.UPower
+import "../core"
 
-Item {
-    width: 100
-    height: parent.height
+RevealerButton {
+    id: root
+
+    onRevealedChanged: {
+        SystemStatsService.registerListener(root.revealed);
+    }
+
+    Component.onDestruction: {
+        if (root.revealed) {
+            SystemStatsService.registerListener(false);
+        }
+    }
+
+    // Battery icon helper
+    function getBatteryIcon(pct, state) {
+        if (state === UPowerDeviceState.Charging)
+            return Quickshell.shellDir + "/assets/icons/Battery-Charging.svg";
+        if (pct >= 0.70)
+            return Quickshell.shellDir + "/assets/icons/Battery-Full.svg";
+        if (pct >= 0.20)
+            return Quickshell.shellDir + "/assets/icons/Battery-Mid.svg";
+        if (pct >= 0.10)
+            return Quickshell.shellDir + "/assets/icons/Battery-Low.svg";
+        return Quickshell.shellDir + "/assets/icons/Battery-Critical.svg";
+    }
+
+    button: IconTextButton {
+        iconSource: root.getBatteryIcon(UPower.displayDevice?.percentage ?? 1, UPower.displayDevice?.state ?? UPowerDeviceState.Unknown)
+        iconPosition: IconTextButton.IconPosition.TextBeforeIcon
+        text: Math.round((UPower.displayDevice?.percentage ?? 1) * 100) + "%"
+        buttonStyle: Button.Style.Normal
+    }
+
+    // Throttled scroll navigation across stack
+    property bool sysInfoCooldown: false
 
     Timer {
-        interval: 2000
-        running: true
-        repeat: true
-        onTriggered: cpuPoll.running = true
+        id: sysInfoCooldownTimer
+        interval: 150
+        onTriggered: root.sysInfoCooldown = false
     }
 
-    Process {
-        id: cpuPoll
-        command: ["bash", "-c", "/path/to/scripts/system.sh --cpu-usage"]
-        running: true
+    onScrolled: wheel => {
+        if (root.sysInfoCooldown)
+            return;
+        let dy = wheel.angleDelta?.y ?? 0;
+        if (dy === 0)
+            return;
+        if (dy > 0) {
+            sysStack.previous();
+        } else {
+            sysStack.next();
+        }
+        root.sysInfoCooldown = true;
+        sysInfoCooldownTimer.restart();
+    }
 
-        property int usage: 0
+    Stack {
+        id: sysStack
+        wrap: true
 
-        // Hook up a collector to read the stdout data stream cleanly
-        stdout: StdioCollector {
-            onStreamFinished: {
-                cpuPoll.usage = parseInt(this.text.trim())
-            }
+        IconTextButton {
+            iconSource: Quickshell.shellDir + "/assets/icons/Cpu.svg"
+            text: "CPU: " + SystemStatsService.cpuUsage + "% | " + SystemStatsService.cpuTemp + "°C"
+            buttonStyle: Button.Style.Normal
+            onClicked: sysStack.next()
         }
 
+        IconTextButton {
+            iconSource: Quickshell.shellDir + "/assets/icons/Screen.svg"
+            text: "GPU: " + SystemStatsService.gpuUsage + "% | " + SystemStatsService.gpuTemp + "°C"
+            buttonStyle: Button.Style.Normal
+            onClicked: sysStack.next()
+        }
 
-    }
-
-    Text {
-        anchors.centerIn: parent
-        text: "CPU: " + cpuPoll.usage + "%"
-        color: "white"
+        IconTextButton {
+            iconSource: Quickshell.shellDir + "/assets/icons/Ram.svg"
+            text: "RAM: " + SystemStatsService.ramUsage + "%"
+            buttonStyle: Button.Style.Normal
+            onClicked: sysStack.next()
+        }
     }
 }

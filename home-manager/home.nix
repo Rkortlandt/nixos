@@ -12,11 +12,13 @@
   # You can import other home-manager modules here
   imports = [
     inputs.ags.homeManagerModules.default
-    inputs.dms.homeModules.dank-material-shell
+    inputs.nix-flatpak.homeManagerModules.nix-flatpak
     ./bash  
     ./packages.nix
   ];
   
+
+
   nixpkgs = {
     # You can add overlays here
     overlays = [
@@ -49,9 +51,34 @@
     };
   };
 
+  services.flatpak = {
+    enable = true;
+
+# Declare the official Flathub remote repository
+    remotes = [{
+      name = "flathub";
+      location = "https://dl.flathub.org/repo/flathub.flatpakrepo";
+    }];
+
+# Declare user-space flatpak applications to install
+    packages = [
+      "com.usebottles.bottles"
+    ];
+
+# Apply declarative sandbox overrides to fix the network status check
+    overrides = {
+      "com.usebottles.bottles" = {
+        Context = {
+# Explicitly grant network access to fetch DXVK, VKD3D, and runners
+          sockets = [ "network" ];
+        };
+      };
+    };
+  };
+
   home = {
-    username = "ss-rowan";
-    homeDirectory = "/home/ss-rowan";
+    username = "ss-pro";
+    homeDirectory = "/home/ss-pro";
   };
 
   home.file = {
@@ -62,7 +89,9 @@
       ".config/waybar".source = ./hyprland/waybar;
       ".config/kitty".source = ./kitty;
       ".config/starship.toml".source = ./bash/starship.toml;
+      ".config/nvim".source = ./nvim;
       ".config/tofi".source = ./tofi;
+      ".config/matlab/nix.sh".text = "INSTALL_DIR=/home/ss-pro/matlab\n";
       ".lib/jdk11".source = pkgs.jdk11;
       ".lib/jdk17".source = pkgs.jdk17;
       ".lib/jdk25".source = pkgs.jdk25;
@@ -93,6 +122,11 @@
       name = "Papirus-Dark";
       package = pkgs.papirus-icon-theme;
     };
+  };
+
+  services.ollama = {
+    enable = true;
+    acceleration = "cuda"; # Use "rocm" if you have an AMD GPU
   };
 
   qt = {
@@ -158,7 +192,7 @@
   };
 
  services.udiskie = {
-   enable = true;
+   enable = false;
 # The 'settings' attribute set is automatically translated into the
 # ~/.config/udiskie/config.yml file for you.
    settings = {
@@ -188,30 +222,13 @@
 
   wayland.windowManager.hyprland = {
     enable = true;
-    settings = {
-      env = [
-        "NIXOS_OZONE_WL,1" # for any ozone-based browser & electron apps to run on wayland
-        "MOZ_ENABLE_WAYLAND,1" # for firefox to run on wayland
-        "MOZ_WEBRENDER,1"
-        "QT_SCALE_FACTOR,1"
-        # misc
-        "_JAVA_AWT_WM_NONREPARENTING,1"
-        "QT_WAYLAND_DISABLE_WINDOWDECORATION,1"
-        "QT_QPA_PLATFORM,wayland"
-        "SDL_VIDEODRIVER,wayland"
-        "GDK_BACKEND,wayland"
-      ];
-    };
-    extraConfig = builtins.readFile ./hyprland/hypr/hyprland.conf;
+    package = null;
+    portalPackage = null;
+    configType = "lua";
+    extraConfig = builtins.readFile ./hyprland/hypr/hyprland.lua;
   };
 
   programs = {
-    dank-material-shell = {
-      enable = false;
-      enableSystemMonitoring = true;
-      dgop.package = inputs.dgop.packages.${pkgs.system}.default;
-    };
-
     ags = {
       enable = true;
       configDir = ./ags;
@@ -251,11 +268,6 @@
       };
     };
 
-    tmux = {
-      enable = true;
-      mouse = true;
-      baseIndex = 1;
-    };
   };
  
 /*     firefox.enable = true;
@@ -293,7 +305,7 @@ systemd.user.services.auto-float = {
   };
 
   Service = {
-    ExecStart = "/home/ss-rowan/nixos/home-manager/hyprland/hypr/scripts/auto-float.sh";
+    ExecStart = "${config.home.homeDirectory}/nixos/home-manager/hyprland/hypr/scripts/auto-float.sh";
     Restart = "on-failure";
   };
 
@@ -301,6 +313,26 @@ systemd.user.services.auto-float = {
     WantedBy = [ "graphical-session.target" ];
   };
 };
+
+systemd.user.services.quickbar = {
+  Unit = {
+    Description = "Quickbar Desktop Shell (Quickshell Bar, Polkit Agent & Lockscreen)";
+    After = [ "graphical-session.target" ];
+    PartOf = [ "graphical-session.target" ];
+  };
+
+  Service = {
+    ExecStart = "${inputs.quickshell.packages.${pkgs.system}.default}/bin/quickshell -p ${config.home.homeDirectory}/nixos/home-manager/quickbar";
+    Restart = "always";
+    RestartSec = "2";
+  };
+
+  Install = {
+    WantedBy = [ "graphical-session.target" ];
+  };
+};
+
+
 
   # Enable home-manager and git
   programs.home-manager.enable = true;

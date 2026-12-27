@@ -1,3 +1,9 @@
+local config_dir = vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h')
+if not vim.tbl_contains(vim.opt.rtp:get(), config_dir) then
+  vim.opt.rtp:prepend(config_dir)
+end
+package.path = config_dir .. '/lua/?.lua;' .. config_dir .. '/lua/?/init.lua;' .. package.path
+
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
@@ -17,6 +23,7 @@ vim.o.breakindent = true
 
 vim.o.undofile = true
 
+
 -- case-insensitive searching unless \c or capital in search
 vim.o.ignorecase = true
 vim.o.smartcase = true
@@ -30,6 +37,8 @@ vim.o.completeopt = 'menuone,noselect'
 
 -- note: you should make sure your terminal supports this
 vim.o.termguicolors = true
+-- disable default redundant mode indicator (shown in statusline)
+vim.o.showmode = false
 -- disable space bar
 vim.keymap.set({ 'n', 'v' }, '<space>', '<nop>', { silent = true })
 
@@ -42,7 +51,7 @@ vim.keymap.set('n', '<leader>el', vim.diagnostic.setloclist, { desc = 'Open diag
 -- install lazy.nvim plugin manager
 local lazypath = vim.fn.stdpath 'data' .. '/lazy/lazy.nvim'
 if not vim.loop.fs_stat(lazypath) then
-  vim.fn.nystem {
+  vim.fn.system {
     'git',
     'clone',
     '--filter=blob:none',
@@ -83,11 +92,12 @@ local autocmp = {
   },
 }
 
+
 --[[ local llama = {
   "ggml-org/llama.vim",
   init = function()
     vim.g.llama_config = {
-      endpoint_fim = "http://127.0.0.1:8012/infill",
+      endpoint_fim = "http://127.0.0.1:11434/infill",
       show_info = true, -- Displays green performance metrics in the status bar
       keymap_fim_accept_full = "<Tab>",
     }
@@ -96,6 +106,54 @@ local autocmp = {
     vim.api.nvim_set_hl(0, "LlamaSuggestion", { fg = "#808080", italic = true })
   end,
 } ]]
+
+local aicmp = {
+  "huggingface/llm.nvim",
+  opts = {
+    backend = "ollama",
+    model = "deepseek-coder:1.3b-base",
+    url = "http://localhost:11434",
+    debounce_ms = 150,
+    request_body = {
+      options = {
+        temperature = 0.2,
+        top_p = 0.95,
+        num_predict = 264,
+        stop = { "\n\n", "<｜fim▁hole｜>", "<｜end▁of▁sentence｜>", "<｜fim▁begin｜>", "<｜fim▁end｜>" },
+      }
+    },
+    fim = {
+      enabled = true,
+      prefix = "<｜fim▁begin｜>",
+      middle = "<｜fim▁end｜>",
+      suffix = "<｜fim▁hole｜>"
+    },
+    tokens_to_clear = { "<｜end▁of▁sentence｜>", "<｜fim▁end｜>" },
+    lsp = {
+      bin_path = vim.fn.exepath("llm-ls"),
+      cmd_env = { LLM_LOG_LEVEL = "DEBUG" },
+    },
+    tokenizer = {
+      repository = "deepseek-ai/deepseek-coder-1.3b-base",
+    },
+    context_window = 4096,
+    enable_suggestions_on_startup = false,
+    enable_suggestions_on_files = "*",
+  },
+  config = function(_, opts)
+    require("llm").setup(opts)
+
+    vim.keymap.set("i", "<Tab>", function()
+      local completion = require("llm.completion")
+      if completion.shown_suggestion ~= nil then
+        completion.complete()
+      else
+        local tab_key_code = vim.api.nvim_replace_termcodes("<Tab>", true, false, true)
+        vim.api.nvim_feedkeys(tab_key_code, "n", false)
+      end
+    end, { expr = false, silent = true })
+  end,
+}
 
 local gitsigns = {
   'lewis6991/gitsigns.nvim',
@@ -120,6 +178,7 @@ local aerial = {
   },
 }
 
+
 local whichkey = { 'folke/which-key.nvim', opts = {} }
 
 local theme = {
@@ -130,16 +189,280 @@ local theme = {
   end,
 }
 
+local dap = {
+  'mfussenegger/nvim-dap',
+  config = function()
+    local dap = require 'dap'
+    vim.keymap.set('n', '<F5>', dap.continue, { desc = 'Debug: Start/Continue' })
+    vim.keymap.set('n', '<F1>', dap.step_into, { desc = 'Debug: Step Into' })
+    vim.keymap.set('n', '<F2>', dap.step_over, { desc = 'Debug: Step Over' })
+    vim.keymap.set('n', '<F3>', dap.step_out, { desc = 'Debug: Step Out' })
+    vim.keymap.set('n', '<leader>b', dap.toggle_breakpoint, { desc = 'Debug: Toggle Breakpoint' })
+    vim.keymap.set('n', '<leader>B', function()
+      dap.set_breakpoint(vim.fn.input 'Breakpoint condition: ')
+    end, { desc = 'Debug: Set Breakpoint' })
+  end,
+}
+
 local lualine = {
   'nvim-lualine/lualine.nvim',
-  opts = {
-    options = {
-      icons_enabled = true,
-      theme = 'onedark',
-      component_separators = '|',
-      section_separators = '',
-    },
-  },
+  config = function()
+    -- Colors matching Tmux and Starship config
+    local colors = {
+      bg         = '#0d0f18', -- Dark bar background (tmux bar)
+      fg         = '#fffaf3', -- Cream white text (tmux & starship)
+      slate      = '#3B4252', -- Nord slate (starship directory & tmux session)
+      navy       = '#0F5880', -- Deep navy blue (starship nix & tmux uptime)
+      ocean      = '#0c6da3', -- Ocean blue (starship git branch)
+      vivid_blue = '#0D77B1', -- Vivid blue (starship languages & tmux window)
+      teal       = '#0A7883', -- Teal (tmux window status)
+      mint       = '#0EA16F', -- Mint/Sea green (starship docker)
+      emerald    = '#03883B', -- Emerald green (starship time & tmux active window)
+      yellow     = '#ffd141', -- Yellow (tmux prefix & bell)
+      red        = '#DF2500', -- Red (starship root)
+      line       = '#3B4252', -- Solid horizontal line color
+      inactive   = '#1e222a',
+    }
+
+    -- Mode-adaptive colors
+    local mode_colors = {
+      n = colors.emerald,
+      i = colors.vivid_blue,
+      v = colors.yellow,
+      ['\22'] = colors.yellow,
+      V = colors.yellow,
+      c = colors.mint,
+      no = colors.emerald,
+      s = colors.yellow,
+      S = colors.yellow,
+      ['\19'] = colors.yellow,
+      ic = colors.yellow,
+      R = colors.red,
+      Rv = colors.red,
+      cv = colors.red,
+      ce = colors.red,
+      r = colors.red,
+      rm = colors.red,
+      ['r?'] = colors.red,
+      ['!'] = colors.mint,
+      t = colors.vivid_blue,
+    }
+
+    local custom_theme = {
+      normal = {
+        a = { fg = colors.fg, bg = colors.emerald, gui = 'bold' },
+        b = { fg = colors.fg, bg = colors.navy },
+        c = { fg = colors.line, bg = colors.bg },
+        x = { fg = colors.fg, bg = colors.navy },
+        y = { fg = colors.fg, bg = colors.vivid_blue },
+        z = { fg = colors.fg, bg = colors.emerald, gui = 'bold' },
+      },
+      insert = {
+        a = { fg = colors.fg, bg = colors.vivid_blue, gui = 'bold' },
+        b = { fg = colors.fg, bg = colors.navy },
+        c = { fg = colors.line, bg = colors.bg },
+        x = { fg = colors.fg, bg = colors.navy },
+        y = { fg = colors.fg, bg = colors.vivid_blue },
+        z = { fg = colors.fg, bg = colors.emerald, gui = 'bold' },
+      },
+      visual = {
+        a = { fg = colors.bg, bg = colors.yellow, gui = 'bold' },
+        b = { fg = colors.fg, bg = colors.navy },
+        c = { fg = colors.line, bg = colors.bg },
+        x = { fg = colors.fg, bg = colors.navy },
+        y = { fg = colors.fg, bg = colors.vivid_blue },
+        z = { fg = colors.fg, bg = colors.emerald, gui = 'bold' },
+      },
+      command = {
+        a = { fg = colors.fg, bg = colors.mint, gui = 'bold' },
+        b = { fg = colors.fg, bg = colors.navy },
+        c = { fg = colors.line, bg = colors.bg },
+        x = { fg = colors.fg, bg = colors.navy },
+        y = { fg = colors.fg, bg = colors.vivid_blue },
+        z = { fg = colors.fg, bg = colors.emerald, gui = 'bold' },
+      },
+      replace = {
+        a = { fg = colors.fg, bg = colors.red, gui = 'bold' },
+        b = { fg = colors.fg, bg = colors.navy },
+        c = { fg = colors.line, bg = colors.bg },
+        x = { fg = colors.fg, bg = colors.navy },
+        y = { fg = colors.fg, bg = colors.vivid_blue },
+        z = { fg = colors.fg, bg = colors.emerald, gui = 'bold' },
+      },
+      inactive = {
+        a = { fg = colors.slate, bg = colors.bg, gui = 'bold' },
+        b = { fg = colors.slate, bg = colors.bg },
+        c = { fg = colors.slate, bg = colors.bg },
+        x = { fg = colors.slate, bg = colors.bg },
+        y = { fg = colors.slate, bg = colors.bg },
+        z = { fg = colors.slate, bg = colors.bg },
+      },
+    }
+
+    -- Set statusline and fillchars
+    vim.opt.fillchars:append({ stl = '─', stlnc = '─' })
+    local function set_statusline_hl()
+      vim.api.nvim_set_hl(0, 'StatusLine', { bg = colors.bg, fg = colors.line })
+      vim.api.nvim_set_hl(0, 'StatusLineNC', { bg = colors.bg, fg = colors.line })
+    end
+    set_statusline_hl()
+    vim.api.nvim_create_autocmd({ 'ColorScheme', 'VimEnter' }, {
+      callback = set_statusline_hl,
+    })
+
+    -- Git pill component (branch + diff indicators)
+    local function git_component()
+      local head = vim.fn.FugitiveHead and vim.fn.FugitiveHead()
+      if not head or head == '' then
+        local dict = vim.b.gitsigns_status_dict
+        head = dict and dict.head or ''
+      end
+      if head == '' then return '' end
+      local dict = vim.b.gitsigns_status_dict
+      local diff = ''
+      if dict then
+        if dict.added and dict.added > 0 then diff = diff .. ' +' .. dict.added end
+        if dict.changed and dict.changed > 0 then diff = diff .. ' ~' .. dict.changed end
+        if dict.removed and dict.removed > 0 then diff = diff .. ' -' .. dict.removed end
+      end
+      return ' ' .. head .. diff
+    end
+
+    -- LSP & Diagnostics status
+    local function lsp_info()
+      local parts = {}
+      local num_errors = #vim.diagnostic.get(0, { severity = vim.diagnostic.severity.ERROR })
+      local num_warnings = #vim.diagnostic.get(0, { severity = vim.diagnostic.severity.WARN })
+      local num_info = #vim.diagnostic.get(0, { severity = vim.diagnostic.severity.INFO })
+      local num_hints = #vim.diagnostic.get(0, { severity = vim.diagnostic.severity.HINT })
+
+      if num_errors > 0 then table.insert(parts, '󰅚 ' .. num_errors) end
+      if num_warnings > 0 then table.insert(parts, '󰀪 ' .. num_warnings) end
+      if num_info > 0 then table.insert(parts, '󰋽 ' .. num_info) end
+      if num_hints > 0 then table.insert(parts, '󰌶 ' .. num_hints) end
+
+      local clients = vim.lsp.get_clients({ bufnr = 0 })
+      local names = {}
+      for _, c in ipairs(clients) do
+        if c.name ~= 'null-ls' and c.name ~= 'copilot' and c.name ~= 'llm' then
+          table.insert(names, c.name)
+        end
+      end
+      if #names > 0 then
+        table.insert(parts, '󰗀 ' .. table.concat(names, ','))
+      end
+
+      if #parts == 0 then return '' end
+      return table.concat(parts, ' ')
+    end
+
+    require('lualine').setup({
+      options = {
+        theme = custom_theme,
+        section_separators = '',
+        component_separators = '',
+        disabled_filetypes = { 'neo-tree', 'NvimTree' },
+        icons_enabled = true,
+      },
+      sections = {
+        -- LEFT SIDE: Pill capsules
+        lualine_a = {
+          -- Mode pill
+          {
+            'mode',
+            fmt = function(str) return ' ' .. str end,
+            color = function()
+              local m = vim.fn.mode()
+              local bg = mode_colors[m] or colors.emerald
+              local fg = (m:find('^[vV\22sS\19]') or m == 'ic') and colors.bg or colors.fg
+              return { bg = bg, fg = fg, gui = 'bold' }
+            end,
+            separator = { left = '', right = '' },
+          },
+          -- Spacer between mode and git
+          {
+            function() return ' ' end,
+            padding = 0,
+            color = { bg = colors.bg },
+            cond = function() return git_component() ~= '' end,
+          },
+          -- Git branch & diff pill
+          {
+            git_component,
+            color = { bg = colors.navy, fg = colors.fg },
+            separator = { left = '', right = '' },
+            cond = function() return git_component() ~= '' end,
+          },
+          -- Spacer between git and file
+          {
+            function() return ' ' end,
+            padding = 0,
+            color = { bg = colors.bg },
+          },
+          -- Filename pill
+          {
+            'filename',
+            file_status = true,
+            path = 1,
+            symbols = {
+              modified = ' ●',
+              readonly = ' 󰌾',
+              unnamed = '[No Name]',
+              newfile = ' [New]',
+            },
+            color = { bg = colors.slate, fg = colors.fg },
+            separator = { left = '', right = '' },
+          },
+        },
+        lualine_b = {},
+        lualine_c = {},
+        -- RIGHT SIDE: Starship style continuous chevrons + rounded corner
+        lualine_x = {
+          {
+            lsp_info,
+            color = { bg = colors.navy, fg = colors.fg },
+            separator = { left = '' },
+            cond = function() return lsp_info() ~= '' end,
+          },
+        },
+        lualine_y = {
+          {
+            'filetype',
+            separator = { left = '' },
+            color = { bg = colors.vivid_blue, fg = colors.fg },
+          },
+        },
+        lualine_z = {
+          {
+            'progress',
+            separator = { left = '' },
+            color = { bg = colors.mint, fg = colors.fg },
+          },
+          {
+            'location',
+            separator = { left = '', right = '' },
+            color = { bg = colors.emerald, fg = colors.fg, gui = 'bold' },
+          },
+        },
+      },
+      inactive_sections = {
+        lualine_a = {},
+        lualine_b = {},
+        lualine_c = {
+          {
+            'filename',
+            file_status = true,
+            path = 1,
+            color = { bg = colors.slate, fg = colors.fg },
+            separator = { left = '', right = '' },
+          },
+        },
+        lualine_x = { { 'location', separator = { left = '', right = '' } } },
+        lualine_y = {},
+        lualine_z = {},
+      },
+    })
+  end,
 }
 
 local indent = {
@@ -155,6 +478,11 @@ local comment = {
     toggler = { line = '<leader>/' },
     opleader = { block = '<leader>/' }
   }
+}
+
+local scroll = {
+  "karb94/neoscroll.nvim",
+  opts = {},
 }
 
 local telescope = {
@@ -205,7 +533,7 @@ local treesitter = {
     local configs = require("nvim-treesitter.configs")
     configs.setup({
       -- add languages to be installed here that you want installed for treesitter
-      ensure_installed = { 'c', 'cpp', 'go', 'lua', 'python', 'rust', 'tsx', 'javascript', 'typescript', 'vimdoc', 'vim', 'bash' },
+      ensure_installed = { 'c', 'cpp', 'go', 'lua', 'python', 'rust', 'tsx', 'javascript', 'typescript', 'vimdoc', 'vim', 'bash', 'qmljs', 'zig' },
       ignore_install = {},
 
       modules = {},
@@ -217,11 +545,11 @@ local treesitter = {
     })
   end
 }
-
+--[[
 local wakatime = {
   "wakatime/vim-wakatime",
   lazy = false,
-}
+} ]]
 
 local vimtex = {
   "lervag/vimtex",
@@ -289,14 +617,16 @@ require('lazy').setup({
   telescope,
   comment,
   treesitter,
-  wakatime,
+  -- wakatime,
   nvimtree,
   aerial,
   vimtex,
   colorizer,
   garmin_monkeyc,
   -- llama,
-
+  aicmp,
+  scroll,
+  dap,
   'tpope/vim-fugitive',
   'tpope/vim-rhubarb',
   'tpope/vim-sleuth',
@@ -304,7 +634,7 @@ require('lazy').setup({
   'xiyaowong/transparent.nvim',
   'nvim-lua/plenary.nvim',
   'theprimeagen/harpoon',
-  'mfussenegger/nvim-jdtls',
+  require 'custom.plugins.java',
 
   require 'kickstart.plugins.autoformat',
   -- require 'kickstart.plugins.debug',
@@ -315,6 +645,16 @@ require("aerial").setup({
   on_attach = function(bufnr)
     vim.keymap.set("n", "<leader>a", "<cmd>AerialToggle!<CR>")
   end,
+
+  backends = { "treesitter", "lsp" },
+
+  -- Force aerial to use treesitter specifically for QML files
+  filetype_backends = {
+    qml = { "treesitter" },
+  },
+
+  -- Prevent aerial from filtering out your custom UI elements
+  filter_kind = false,
 })
 
 -- [[ highlight on yank ]]
@@ -436,40 +776,10 @@ require('lspconfig').svelte.setup({
   end,
 })
 
-require('lspconfig').jdtls.setup({
+
+require('lspconfig').nixd.setup({
   capabilities = lsp_capabilities,
-  settings = {
-    java = {
-      completion = {
-        favoriteStaticMembers = {
-          "edu.wpi.first.units.Units.*",
-          "edu.wpi.first.wpilibj.SmartDashboard.*",
-          "edu.wpi.first.wpilibj.util.Color.*",
-          "org.junit.jupiter.api.Assertions.*",
-          "org.mockito.Mockito.*",
-        },
-      },
-    },
-  },
-  on_attach = function(client, bufnr)
-    setup_lsp_keymaps(client, bufnr)
-
-    local function map_key(keys, func, desc)
-      vim.keymap.set('n', keys, func, { buffer = bufnr, desc = 'LSP: ' .. desc })
-    end
-
-    local jdtls_status, jdtls = pcall(require, 'jdtls')
-    if jdtls_status then
-      map_key('<leader>oi', jdtls.organize_imports, 'Java: [O]rganize [I]mports')
-      map_key('<leader>ev', jdtls.extract_variable, 'Java: [E]xtract [V]ariable')
-      map_key('<leader>ec', jdtls.extract_constant, 'Java: [E]xtract [C]onstant')
-      map_key('<leader>bld', '<CMD>JdtCompile full<CR>', 'Java: [B]ui[ld] Project')
-      map_key('<leader>td', function() require('telescope.builtin').diagnostics({ bufnr = nil }) end,
-        '[T]elescope [D]iagnostics (Errors)')
-      vim.keymap.set('v', '<leader>em', [[<ESC><CMD>lua require('jdtls').extract_method(true)<CR>]],
-        { buffer = bufnr, desc = 'LSP: Java: [E]xtract [M]ethod' })
-    end
-  end,
+  on_attach = setup_lsp_keymaps,
 })
 
 require('lspconfig').jsonls.setup({
@@ -503,6 +813,37 @@ require('lspconfig').ts_ls.setup({
   on_attach = setup_lsp_keymaps,
 })
 
+require('lspconfig').qmlls.setup({
+  capabilities = lsp_capabilities,
+  on_attach = setup_lsp_keymaps,
+  cmd = { vim.fn.executable('qmlls') == 1 and 'qmlls' or (vim.fn.executable('qmlls6') == 1 and 'qmlls6' or 'qmlls') },
+})
+
+require('lspconfig').clangd.setup({
+  capabilities = lsp_capabilities,
+  on_attach = setup_lsp_keymaps,
+})
+
+require('lspconfig').zls.setup({
+  capabilities = lsp_capabilities,
+  on_attach = setup_lsp_keymaps,
+})
+
+require('lspconfig').matlab_ls.setup({
+  capabilities = lsp_capabilities,
+  on_attach = setup_lsp_keymaps,
+  single_file_support = true,
+  settings = {
+    MATLAB = {
+      indexWorkspace = true,
+      installPath = "",
+      matlabConnectionTiming = "onStart",
+      telemetry = false,
+    },
+  },
+})
+
+
 -- (Keep your existing nvim-cmp, Telescope bindings, and autocmds down here)
 -- nvim-cmp supports additional completion capabilities, so broadcast that to servers
 local capabilities = vim.lsp.protocol.make_client_capabilities()
@@ -511,10 +852,16 @@ capabilities = require('cmp_nvim_lsp').default_capabilities(capabilities)
 
 -- [[ Configure nvim-cmp ]]
 -- See `:help cmp`
+-- adding in nix snippets
 local cmp = require 'cmp'
 local luasnip = require 'luasnip'
 require('luasnip.loaders.from_vscode').lazy_load()
-luasnip.config.setup {}
+require('luasnip.loaders.from_vscode').lazy_load({ paths = { vim.fn.stdpath 'config' .. '/snippits' } })
+require('luasnip.loaders.from_snipmate').lazy_load({ paths = { vim.fn.stdpath 'config' .. '/snippits' } })
+require('luasnip.loaders.from_lua').lazy_load({ paths = { vim.fn.stdpath 'config' .. '/snippits' } })
+luasnip.config.setup {
+  enable_autosnippets = true,
+}
 
 cmp.setup {
   snippet = {

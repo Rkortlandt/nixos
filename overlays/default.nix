@@ -7,6 +7,15 @@
   # You can change versions, add patches, set compilation flags, anything really.
   # https://nixos.wiki/wiki/Overlays
   modifications = final: prev: {
+      mathematica = prev.mathematica.override {
+        versionInfo = {
+          version = "15.0.1";
+          lang = "en";
+          language = "English";
+          installer = "Wolfram_15.0.1.sh";
+          hash = "sha256-VzK8CuOhk4sOO5CL4z3rfpY5631F2RN6c0Dh8cExeeg=";
+        };
+      };
 /*     freecad = final.unstable.freecad.overrideAttrs (oldAttrs: rec {
       version = "1.1rc3"; # Update this to the exact release tag if different
 
@@ -29,9 +38,15 @@
           hash = "sha256-PTSowNsb7f981DvZMUzZyREngHh3l8qqrokYO7Q5YtY="; 
         })
       ]; 
+      
 
       postPatch = "";
     }); */
+/*     helvetica-neue-lt-std = prev.helvetica-neue-lt-std.overrideAttrs (old: {
+      src = ./helvetica-neue-lt-std.zip;
+nativeBuildInputs = (old.nativeBuildInputs or []) ++ [ prev.unzip ];
+   });*/
+
   };
 
   # When applied, the unstable nixpkgs set (declared in the flake inputs) will
