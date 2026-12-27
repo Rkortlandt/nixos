@@ -149,6 +149,8 @@
     jq
     libnotify
     trash-cli
+    cloudflared
+    kitty.terminfo
   ];
 
   time.timeZone = "America/Detroit";
