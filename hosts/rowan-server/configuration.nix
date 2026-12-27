@@ -100,9 +100,7 @@
   hardware.bluetooth.powerOnBoot = true;
 
   programs.dconf.enable = true;
-  programs.virt-manager.enable = true;
   virtualisation.docker.enable = true;
-  virtualisation.libvirtd.enable = true;
 
   services.fwupd.enable = true;
   services.gvfs.enable = true;
