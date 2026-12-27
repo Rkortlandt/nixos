@@ -58,6 +58,13 @@
       Restart = "always";
       RestartSec = 5;
       DynamicUser = true;
+
+      # Hardening
+      NoNewPrivileges = true;
+      CapabilityBoundingSet = "";
+      PrivateTmp = true;
+      ProtectSystem = "strict";
+      ProtectHome = true;
     };
   };
 

@@ -29,9 +29,17 @@ in
     serviceConfig = {
       User = "ss-server";
       WorkingDirectory = "/home/ss-server/nye-euchre/apps/server";
-      ExecStart = "/home/ss-server/nye-euchre/apps/server/server serve --http=0.0.0.0:8090";
+      ExecStart = "/home/ss-server/nye-euchre/apps/server/server serve --http=127.0.0.1:8090";
       Restart = "always";
       RestartSec = 2;
+
+      # Hardening
+      NoNewPrivileges = true;
+      CapabilityBoundingSet = "";
+      PrivateTmp = true;
+      ProtectSystem = "strict";
+      ProtectHome = "read-only";
+      ReadWritePaths = [ "/home/ss-server/nye-euchre/apps/server/pb_data" ];
     };
   };
 
@@ -50,7 +58,4 @@ in
     after = [ "nye-euchre.service" ];
     wants = [ "nye-euchre.service" ];
   };
-
-  # Ensure port 8090 is reachable on the LAN for the NYE Euchre Party app
-  networking.firewall.allowedTCPPorts = [ 8090 ];
 }
