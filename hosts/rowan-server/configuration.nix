@@ -46,6 +46,21 @@
   };
   services.tailscale.enable = true;
 
+  systemd.services.cloudflared-nye = {
+    description = "Cloudflare Tunnel for NYE server";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    unitConfig.ConditionPathExists = "/etc/cloudflared/env";
+    serviceConfig = {
+      EnvironmentFile = "/etc/cloudflared/env";
+      ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate run";
+      Restart = "always";
+      RestartSec = 5;
+      DynamicUser = true;
+    };
+  };
+
   systemd.services.samba-smbd.after = [ "tailscaled.service" ];
 
   services.samba = {
