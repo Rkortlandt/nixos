@@ -128,6 +128,7 @@
 
   environment.systemPackages = with pkgs; [
     gh
+    git
     firefox
     neovim 
     ripgrep
