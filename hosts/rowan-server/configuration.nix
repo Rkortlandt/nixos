@@ -13,7 +13,7 @@
     ./modules/core/security.nix
     ./modules/core/networking.nix
     ./modules/core/boot.nix
-    ./modules/packages/
+    ./modules/kiosk.nix
   ];
 
   nixpkgs = {
@@ -101,16 +101,6 @@
 
   programs.dconf.enable = true;
   programs.virt-manager.enable = true;
-
-  modules.hyprland.enable = lib.mkDefault true;
-
-  specialisation = {
-    kde.configuration = {
-      modules.hyprland.enable = false;
-      modules.kde.enable = true;
-    };
-  };
-
   virtualisation.docker.enable = true;
   virtualisation.libvirtd.enable = true;
 
@@ -137,7 +127,6 @@
   ];
 
   environment.systemPackages = with pkgs; [
-    gnome-bluetooth_1_0
     gh
     firefox
     neovim 

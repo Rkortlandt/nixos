@@ -10,8 +10,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    grab.url = "path:/home/ss-rowan/Documents/grab";
-    grab.inputs.nixpkgs.follows = "nixpkgs";
+#    grab.url = "path:/home/ss-rowan/Documents/grab";
+#    grab.inputs.nixpkgs.follows = "nixpkgs";
 
     dms = {
       url = "github:AvengeMedia/DankMaterialShell/stable";
@@ -66,7 +66,7 @@
     grub2-themes,
     ags,
     zen-browser,
-    grab,
+ #   grab,
     ...
   } @ inputs: let
     inherit (self) outputs;
