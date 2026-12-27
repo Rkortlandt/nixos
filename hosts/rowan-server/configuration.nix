@@ -54,7 +54,7 @@
     unitConfig.ConditionPathExists = "/etc/cloudflared/env";
     serviceConfig = {
       EnvironmentFile = "/etc/cloudflared/env";
-      ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate run";
+      ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate run --token $TUNNEL_TOKEN";
       Restart = "always";
       RestartSec = 5;
       DynamicUser = true;
