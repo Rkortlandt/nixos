@@ -51,10 +51,10 @@
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
     wantedBy = [ "multi-user.target" ];
-    unitConfig.ConditionPathExists = "/etc/cloudflared/env";
+    unitConfig.ConditionPathExists = "/etc/cloudflared/token";
     serviceConfig = {
-      EnvironmentFile = "/etc/cloudflared/env";
-      ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate run --token $TUNNEL_TOKEN";
+      LoadCredential = "tunnel_token:/etc/cloudflared/token";
+      ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel --no-autoupdate run --token-file %d/tunnel_token";
       Restart = "always";
       RestartSec = 5;
       DynamicUser = true;
